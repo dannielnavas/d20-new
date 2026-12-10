@@ -153,11 +153,19 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                   }
 
                   <!-- Actions -->
-                  <div class="mt-2.5 grid grid-cols-3 gap-1 border-t border-slate-800/80 pt-2">
+                  <div class="mt-2.5 grid grid-cols-4 gap-1 border-t border-slate-800/80 pt-2">
+                    <button
+                      type="button"
+                      (click)="store.startPlacingToken(char.id)"
+                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-emerald-300 hover:bg-slate-800"
+                    >
+                      <span class="material-symbols-outlined text-[12px]">add_location_alt</span>
+                      Colocar
+                    </button>
                     <button
                       type="button"
                       (click)="store.centerOnToken(char.id)"
-                      class="flex items-center justify-center gap-1 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
                     >
                       <span class="material-symbols-outlined text-[12px]">my_location</span>
                       Centrar
@@ -165,7 +173,7 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                     <button
                       type="button"
                       (click)="pingToken(char)"
-                      class="flex items-center justify-center gap-1 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
                     >
                       <span class="material-symbols-outlined text-[12px]"
                         >notifications_active</span
@@ -175,7 +183,7 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                     <button
                       type="button"
                       (click)="sheetToken.set(char)"
-                      class="flex items-center justify-center gap-1 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
                     >
                       <span class="material-symbols-outlined text-[12px]">description</span>
                       Ficha

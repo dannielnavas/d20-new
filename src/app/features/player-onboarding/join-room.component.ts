@@ -141,7 +141,7 @@ export class JoinRoomComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly roomId = signal('06967b');
-  readonly playerName = signal('Sofía');
+  readonly playerName = signal('');
   readonly mediaActive = signal(false);
   readonly mediaError = signal<string | null>(null);
 

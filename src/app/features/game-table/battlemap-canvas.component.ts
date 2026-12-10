@@ -24,7 +24,43 @@ import { CombatTrackerComponent } from './combat-tracker.component';
       [style.perspective]="store.boardViewMode() === '3d' ? '1100px' : 'none'"
     >
       <!-- Layer Contextual Sub-Toolbar -->
-      @if (store.activeLayer() === 'dibujo') {
+      @if (placingToken(); as pTok) {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-500/60 bg-slate-950/95 px-3.5 py-1.5 text-xs text-emerald-300 shadow-xl backdrop-blur"
+        >
+          <span class="material-symbols-outlined text-[15px]">add_location_alt</span>
+          <span>Haz clic en una casilla para colocar a <strong>{{ pTok.name }}</strong></span>
+          <button
+            type="button"
+            (click)="store.cancelPlacingToken()"
+            class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+          >
+            Cancelar
+          </button>
+        </div>
+      } @else if (store.activeLayer() === 'tokens') {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1 text-xs shadow-xl backdrop-blur"
+        >
+          @if (placeableTokenId(); as pid) {
+            <button
+              type="button"
+              (click)="store.startPlacingToken(pid)"
+              class="flex items-center gap-1 rounded-full bg-emerald-600/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300 hover:bg-emerald-600/30"
+            >
+              <span class="material-symbols-outlined text-[14px]">add_location_alt</span>
+              Colocar ficha
+            </button>
+          }
+          <button
+            type="button"
+            (click)="spawnPlayerToken()"
+            class="flex items-center gap-1 rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+          >
+            + Nueva ficha
+          </button>
+        </div>
+      } @else if (store.activeLayer() === 'dibujo') {
         <div
           class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl backdrop-blur"
         >
@@ -104,7 +140,9 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         (pointerup)="onPointerUp($event)"
         class="relative h-full w-full origin-center transition-transform duration-150"
         [class.cursor-crosshair]="
-          store.activeLayer() === 'medir' || store.activeLayer() === 'dibujo'
+          store.placingTokenId() !== null ||
+          store.activeLayer() === 'medir' ||
+          store.activeLayer() === 'dibujo'
         "
         [class.cursor-grab]="store.activeLayer() === 'mapa' && !isPanning()"
         [class.cursor-grabbing]="isPanning()"
@@ -324,6 +362,15 @@ export class BattlemapCanvasComponent {
   readonly activeStrokePoints = signal('');
   private lastPanClient: { x: number; y: number } | null = null;
 
+  readonly placingToken = computed(() => {
+    const id = this.store.placingTokenId();
+    return id ? (this.store.tokens().find((t) => t.id === id) ?? null) : null;
+  });
+
+  readonly placeableTokenId = computed(
+    () => this.store.claimedTokenId() ?? this.store.selectedTokenId() ?? this.store.pcTokens()[0]?.id ?? null,
+  );
+
   readonly gridCells = computed(() => {
     const g = this.store.gridConfig();
     return Array.from({ length: Math.min(500, g.columns * g.rows) }, (_, i) => i);
@@ -394,6 +441,14 @@ export class BattlemapCanvasComponent {
   }
 
   onStagePointerDown(event: PointerEvent): void {
+    if (this.store.placingTokenId()) {
+      const cell = this.pointerToGrid(event);
+      if (cell) {
+        this.store.placeTokenAt(cell.x, cell.y);
+      }
+      return;
+    }
+
     const layer = this.store.activeLayer();
     if (layer === 'dibujo') {
       const pt = this.pointerToPercent(event);
@@ -503,6 +558,34 @@ export class BattlemapCanvasComponent {
     this.measuringFrom.set(null);
     this.isPanning.set(false);
     this.lastPanClient = null;
+  }
+
+  spawnPlayerToken(): void {
+    const owner = this.store.currentPlayerName();
+    const label = `${owner} (Ficha)`;
+    this.store.addToken({
+      type: 'pc',
+      name: label,
+      roleClass: 'Aventurero',
+      level: 1,
+      hp: 15,
+      maxHp: 15,
+      ac: 14,
+      initiativeMod: 2,
+      conditions: [],
+      baseSize: '1x1',
+      model3d: 'rogue-elf',
+      accentColor: '#10b981',
+      avatarBg: '#16342b',
+      gridX: 7,
+      gridY: 4,
+      claimedByPlayer: owner,
+      availability: 'in_use',
+    });
+    const created = this.store.tokens()[this.store.tokens().length - 1];
+    if (created) {
+      this.store.startPlacingToken(created.id);
+    }
   }
 
   private pointerToGrid(event: MouseEvent | PointerEvent): { x: number; y: number } | null {

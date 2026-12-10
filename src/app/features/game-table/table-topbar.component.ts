@@ -46,6 +46,14 @@ interface LayerOption {
         <span class="hidden text-xs text-slate-400 sm:inline">
           • {{ store.playerCount() }} jugadores
         </span>
+
+        <a
+          [routerLink]="['/join', store.roomConfig().roomId]"
+          class="hidden items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 md:inline-flex"
+        >
+          <span class="material-symbols-outlined text-[13px]">person</span>
+          {{ store.currentUserRole() === 'player' ? 'Cambiar personaje' : 'Entrar como jugador' }}
+        </a>
       </div>
 
       <!-- Center: Layer Selector -->

@@ -52,4 +52,21 @@ describe('SessionStoreService', () => {
     });
     expect(store.mapConfig().youtubeVideoId).toBe('jfKfPfyJRdk');
   });
+
+  it('starts with only the local participant and all PCs available', () => {
+    expect(store.participants().length).toBe(1);
+    expect(store.pcTokens().every((t) => t.availability === 'available')).toBe(true);
+  });
+
+  it('updates local participant with player name and chosen character', () => {
+    store.setUserRole('player');
+    store.setPlayerName('Valeria');
+    store.claimCharacter('tok-lyra', 'Valeria');
+    store.confirmCharacterSelection();
+
+    const local = store.participants().find((p) => p.id === 'local-user');
+    expect(local?.playerName).toBe('Valeria');
+    expect(local?.characterName).toBe('Lyra');
+    expect(local?.role).toBe('player');
+  });
 });

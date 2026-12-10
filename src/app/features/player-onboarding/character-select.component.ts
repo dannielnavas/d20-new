@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -8,7 +9,7 @@ import { VttToken } from '../../types/vtt';
 
 @Component({
   selector: 'app-character-select',
-  imports: [RouterLink, TokenAvatarComponent],
+  imports: [FormsModule, RouterLink, TokenAvatarComponent],
   template: `
     <div class="min-h-screen bg-slate-950 px-6 py-10 text-slate-100">
       @if (connecting()) {
@@ -29,11 +30,21 @@ import { VttToken } from '../../types/vtt';
             class="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5"
           >
             <div>
-              <span
-                class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase"
-              >
-                Jugador: {{ store.currentPlayerName() }}
-              </span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class="rounded border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase"
+                >
+                  Jugador
+                </span>
+                <input
+                  type="text"
+                  [ngModel]="playerName()"
+                  (ngModelChange)="onPlayerNameChange($event)"
+                  placeholder="Tu nombre..."
+                  aria-label="Nombre del jugador"
+                  class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
               <h1 class="mt-2 font-display text-2xl font-semibold text-slate-100">
                 Selección de Personaje
               </h1>
@@ -134,7 +145,7 @@ import { VttToken } from '../../types/vtt';
           <div class="mt-8 flex justify-end">
             <button
               type="button"
-              [disabled]="!selectedId()"
+              [disabled]="!selectedId() || !playerName().trim()"
               (click)="confirmAndEnter()"
               class="rounded-lg bg-emerald-600 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -153,7 +164,10 @@ export class CharacterSelectComponent {
   private readonly router = inject(Router);
 
   readonly roomId = signal('06967b');
-  readonly selectedId = signal<string | null>('tok-brynn');
+  readonly playerName = signal(
+    this.store.currentPlayerName() === 'Anfitrión' ? '' : this.store.currentPlayerName(),
+  );
+  readonly selectedId = signal<string | null>(this.store.claimedTokenId());
   readonly connecting = signal(false);
 
   constructor() {
@@ -165,15 +179,24 @@ export class CharacterSelectComponent {
     });
   }
 
+  onPlayerNameChange(name: string): void {
+    this.playerName.set(name);
+    if (name.trim()) {
+      this.store.setPlayerName(name);
+    }
+  }
+
   selectCharacter(char: VttToken): void {
     this.selectedId.set(char.id);
-    this.store.claimCharacter(char.id, this.store.currentPlayerName());
+    this.store.claimCharacter(char.id, this.playerName().trim() || 'Jugador');
   }
 
   confirmAndEnter(): void {
     const id = this.selectedId();
-    if (!id) return;
-    this.store.claimCharacter(id, this.store.currentPlayerName());
+    const name = this.playerName().trim();
+    if (!id || !name) return;
+    this.store.setPlayerName(name);
+    this.store.claimCharacter(id, name);
     this.store.confirmCharacterSelection();
     this.connecting.set(true);
     setTimeout(() => {

@@ -26,7 +26,7 @@ import { VideoParticipant } from '../../types/vtt';
         aria-label="Videollamada de la mesa"
         class="relative shrink-0 border-b border-slate-800/80 bg-slate-950 px-3 py-2"
       >
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="flex flex-wrap items-center gap-2.5">
           @for (p of store.participants(); track p.id; let isLast = $last) {
             @let stream = streamFor(p);
             @let isLocal = isLocalParticipant(p);
@@ -34,7 +34,7 @@ import { VideoParticipant } from '../../types/vtt';
             @let micOff = isLocal ? store.localMicMuted() : p.isMuted;
 
             <div
-              class="relative h-24 overflow-hidden rounded-lg border bg-slate-900 transition-colors"
+              class="relative h-24 w-52 shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-colors"
               [class.border-emerald-500]="p.isSpeaking"
               [class.ring-1]="p.isSpeaking"
               [class.ring-emerald-500/40]="p.isSpeaking"
@@ -156,13 +156,7 @@ export class VideoStripComponent {
   private readonly peerService = inject(PeerService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly localParticipantId = computed(() => {
-    const role = this.store.currentUserRole();
-    if (role === 'dm') return 'part-dm';
-    const claimed = this.store.claimedTokenId();
-    const match = this.store.participants().find((p) => p.tokenId === claimed);
-    return match?.id ?? 'part-aelar';
-  });
+  readonly localParticipantId = computed(() => 'local-user');
 
   constructor() {
     void this.store.ensureLocalMedia();

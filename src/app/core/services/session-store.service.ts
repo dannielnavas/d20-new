@@ -87,8 +87,7 @@ const INITIAL_TOKENS: VttToken[] = [
     avatarBg: '#16342b',
     gridX: 4,
     gridY: 6,
-    claimedByPlayer: 'Sofía',
-    availability: 'in_use',
+    availability: 'available',
   },
   {
     id: 'tok-brynn',
@@ -107,7 +106,6 @@ const INITIAL_TOKENS: VttToken[] = [
     avatarBg: '#182b47',
     gridX: 6,
     gridY: 3,
-    claimedByPlayer: 'David',
     availability: 'available',
   },
   {
@@ -127,7 +125,6 @@ const INITIAL_TOKENS: VttToken[] = [
     avatarBg: '#2e1a47',
     gridX: 3,
     gridY: 4,
-    claimedByPlayer: 'Mateo',
     availability: 'available',
   },
   {
@@ -147,7 +144,6 @@ const INITIAL_TOKENS: VttToken[] = [
     avatarBg: '#3a2b14',
     gridX: 5,
     gridY: 7,
-    claimedByPlayer: 'Lucas',
     availability: 'available',
   },
   {
@@ -192,58 +188,10 @@ const INITIAL_TOKENS: VttToken[] = [
 
 const INITIAL_PARTICIPANTS: VideoParticipant[] = [
   {
-    id: 'part-dm',
+    id: 'local-user',
     role: 'dm',
-    playerName: 'Carlos',
+    playerName: 'Anfitrión',
     characterName: 'DM',
-    isSpeaking: false,
-    isMuted: false,
-    isCameraOff: false,
-    signalStrength: 3,
-    avatarColor: '#f59e0b',
-  },
-  {
-    id: 'part-aelar',
-    role: 'player',
-    playerName: 'Sofía',
-    characterName: 'Aelar',
-    tokenId: 'tok-aelar',
-    isSpeaking: true,
-    isMuted: false,
-    isCameraOff: false,
-    signalStrength: 3,
-    avatarColor: '#10b981',
-  },
-  {
-    id: 'part-brynn',
-    role: 'player',
-    playerName: 'David',
-    characterName: 'Brynn',
-    tokenId: 'tok-brynn',
-    isSpeaking: false,
-    isMuted: false,
-    isCameraOff: false,
-    signalStrength: 3,
-    avatarColor: '#3b82f6',
-  },
-  {
-    id: 'part-lyra',
-    role: 'player',
-    playerName: 'Mateo',
-    characterName: 'Lyra',
-    tokenId: 'tok-lyra',
-    isSpeaking: false,
-    isMuted: false,
-    isCameraOff: false,
-    signalStrength: 2,
-    avatarColor: '#a855f7',
-  },
-  {
-    id: 'part-kaelen',
-    role: 'player',
-    playerName: 'Lucas',
-    characterName: 'Kaelen',
-    tokenId: 'tok-kaelen',
     isSpeaking: false,
     isMuted: false,
     isCameraOff: false,
@@ -332,7 +280,7 @@ export class SessionStoreService {
   });
 
   readonly currentUserRole = signal<UserRole>('dm');
-  readonly currentPlayerName = signal<string>('Carlos');
+  readonly currentPlayerName = signal<string>('Anfitrión');
   readonly claimedTokenId = signal<string | null>(null);
   readonly isConnected = signal<boolean>(true);
   readonly localMediaGranted = signal<boolean>(false);
@@ -367,6 +315,7 @@ export class SessionStoreService {
   // ── Tokens & Board Interaction ──────────────────────────────────────
   readonly tokens = signal<VttToken[]>(INITIAL_TOKENS);
   readonly selectedTokenId = signal<string | null>('tok-aelar');
+  readonly placingTokenId = signal<string | null>(null);
   readonly activeLayer = signal<LayerMode>('mapa');
   readonly boardViewMode = signal<BoardViewMode>('2d');
   readonly mapFilter = signal<MapFilterMode>('none');
@@ -479,12 +428,14 @@ export class SessionStoreService {
 
   setUserRole(role: UserRole): void {
     this.currentUserRole.set(role);
+    this.syncLocalParticipant();
   }
 
   setPlayerName(name: string): void {
     const clean = name.trim();
     if (clean) {
       this.currentPlayerName.set(clean);
+      this.syncLocalParticipant();
     }
   }
 
@@ -534,15 +485,37 @@ export class SessionStoreService {
     this.socket.emit('token:move', { tokenId, x: clampedX, y: clampedY });
   }
 
+  startPlacingToken(tokenId: string): void {
+    this.selectedTokenId.set(tokenId);
+    this.placingTokenId.set(tokenId);
+  }
+
+  cancelPlacingToken(): void {
+    this.placingTokenId.set(null);
+  }
+
+  placeTokenAt(gridX: number, gridY: number): void {
+    const tokenId = this.placingTokenId();
+    if (!tokenId) return;
+    this.moveToken(tokenId, gridX, gridY);
+    this.selectedTokenId.set(tokenId);
+    this.triggerPing(gridX, gridY);
+    this.placingTokenId.set(null);
+  }
+
   claimCharacter(tokenId: string, playerName: string): void {
+    const prevClaimedId = this.claimedTokenId();
     this.claimedTokenId.set(tokenId);
     this.tokens.update((list) =>
       list.map((t) => {
         if (t.id === tokenId) {
           return { ...t, claimedByPlayer: playerName, availability: 'selected' };
         }
-        if (t.availability === 'selected' && t.claimedByPlayer === playerName) {
-          return { ...t, availability: 'available' };
+        if (
+          t.id === prevClaimedId ||
+          (t.availability === 'selected' && t.claimedByPlayer === playerName)
+        ) {
+          return { ...t, claimedByPlayer: undefined, availability: 'available' };
         }
         return t;
       }),
@@ -554,31 +527,41 @@ export class SessionStoreService {
     if (!claimedId) return;
     const playerName = this.currentPlayerName();
     this.tokens.update((list) =>
-      list.map((t) => (t.id === claimedId ? { ...t, availability: 'in_use' } : t)),
+      list.map((t) =>
+        t.id === claimedId ? { ...t, claimedByPlayer: playerName, availability: 'in_use' } : t,
+      ),
     );
-    const token = this.tokens().find((t) => t.id === claimedId);
-    const existingIdx = this.participants().findIndex((p) => p.tokenId === claimedId);
-    if (existingIdx >= 0) {
-      this.participants.update((list) =>
-        list.map((p, idx) => (idx === existingIdx ? { ...p, playerName } : p)),
-      );
-    } else if (token) {
-      this.participants.update((list) => [
-        ...list,
-        {
-          id: `part-${Date.now().toString(36)}`,
-          role: 'player',
-          playerName,
-          characterName: token.name,
-          tokenId: token.id,
-          isSpeaking: false,
-          isMuted: this.localMicMuted(),
-          isCameraOff: this.localCamOff(),
-          signalStrength: 3,
-          avatarColor: token.accentColor,
-        },
-      ]);
-    }
+    this.placingTokenId.set(claimedId);
+    this.selectedTokenId.set(claimedId);
+    this.syncLocalParticipant();
+  }
+
+  private syncLocalParticipant(): void {
+    const role = this.currentUserRole();
+    const playerName = this.currentPlayerName();
+    const claimedId = this.claimedTokenId();
+    const token = claimedId ? this.tokens().find((t) => t.id === claimedId) : undefined;
+
+    const updatedLocal: VideoParticipant = {
+      id: 'local-user',
+      role,
+      playerName,
+      characterName: role === 'dm' ? 'DM' : (token?.name ?? 'Sin personaje'),
+      tokenId: role === 'player' ? token?.id : undefined,
+      isSpeaking: false,
+      isMuted: this.localMicMuted(),
+      isCameraOff: this.localCamOff(),
+      signalStrength: 3,
+      avatarColor: role === 'dm' ? '#f59e0b' : (token?.accentColor ?? '#10b981'),
+    };
+
+    this.participants.update((list) => {
+      const idx = list.findIndex((p) => p.id === 'local-user');
+      if (idx >= 0) {
+        return list.map((p, i) => (i === idx ? updatedLocal : p));
+      }
+      return [updatedLocal, ...list];
+    });
   }
 
   // ── Board Camera, Ping & Measurement ────────────────────────────────
