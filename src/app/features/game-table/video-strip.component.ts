@@ -63,7 +63,7 @@ import { VideoParticipant } from '../../types/vtt';
             @let speaking = isSpeaking(p);
 
             <div
-              class="relative h-28 w-[224px] shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-all"
+              class="relative h-32 min-w-[210px] max-w-[280px] flex-1 overflow-hidden rounded-lg border bg-slate-900 transition-all"
               [class.border-emerald-400]="speaking"
               [class.shadow-[0_0_16px_rgba(16,185,129,0.35)]]="speaking"
               [class.border-slate-800/90]="!speaking"

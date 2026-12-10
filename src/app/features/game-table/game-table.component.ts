@@ -36,7 +36,6 @@ import { VideoStripComponent } from './video-strip.component';
   template: `
     <div class="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
       <app-table-topbar (openSettings)="openModal($event)" />
-      <app-video-strip />
 
       @if (discordService.isActivity()) {
         <div
@@ -58,11 +57,17 @@ import { VideoStripComponent } from './video-strip.component';
         </div>
       }
 
-      <main class="flex min-h-0 flex-1 overflow-hidden">
-        <app-entities-sidebar (openCreateCharacter)="openModal('crear')" />
-        <app-battlemap-canvas class="flex min-w-0 flex-1" />
+      <div class="flex min-h-0 flex-1 overflow-hidden">
+        <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <app-video-strip />
+          <main class="flex min-h-0 flex-1 overflow-hidden">
+            <app-entities-sidebar (openCreateCharacter)="openModal('crear')" />
+            <app-battlemap-canvas class="flex min-w-0 flex-1" />
+          </main>
+        </div>
+
         <app-dice-drawer />
-      </main>
+      </div>
 
       <app-dice-3d-overlay />
 
