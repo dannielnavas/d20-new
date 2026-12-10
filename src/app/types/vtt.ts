@@ -30,19 +30,26 @@ export type TokenBaseSize = '1x1' | '2x2' | '3x3';
 export type MiniatureModel =
   | 'rogue-elf'
   | 'elf-mage-f'
+  | 'elf-druid-f'
   | 'paladin-dwarf'
   | 'dwarf-cleric-f'
   | 'sorcerer-human'
   | 'cleric-human'
   | 'human-knight-m'
+  | 'human-monk-m'
   | 'goblin-scout'
   | 'dragon-wyrmling'
   | 'warrior-orc'
+  | 'halforc-barbarian-f'
   | 'tiefling-warlock'
   | 'tiefling-rogue-f'
   | 'dragonborn-paladin'
   | 'halfling-bard-m'
-  | 'gnome-artificer-f';
+  | 'gnome-artificer-f'
+  | 'tabaxi-ranger-m'
+  | 'skeleton-warrior'
+  | 'dire-wolf'
+  | 'cultist-mage';
 
 export type CharacterAvailability = 'available' | 'selected' | 'in_use';
 
