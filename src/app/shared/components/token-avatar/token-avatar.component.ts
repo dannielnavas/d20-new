@@ -58,10 +58,14 @@ import { getTokenSpriteUrl } from '../../data/token-catalog';
             [alt]="name()"
             draggable="false"
             (error)="imgError.set(true)"
-            class="pointer-events-none relative z-10 object-contain drop-shadow-[0_6px_8px_rgba(0,0,0,0.85)]"
+            class="pointer-events-none relative z-10 origin-bottom object-contain drop-shadow-[0_8px_10px_rgba(0,0,0,0.85)] transition-transform duration-200"
             [style.height.px]="size() * 1.48"
             [style.width.px]="size() * 1.38"
             [style.margin-bottom.px]="size() * 0.14"
+            [style.transform]="is3d() ? 'rotateX(-44deg) translateZ(10px) scale(1.15)' : 'none'"
+            [style.transform]="
+              is3d() ? 'rotateX(-44deg) translateZ(10px) scale(1.15)' : 'none'
+            "
           />
         } @else {
           <div
@@ -110,6 +114,7 @@ export class TokenAvatarComponent {
   readonly size = input<number>(40);
   readonly variant = input<'avatar' | 'standee'>('avatar');
   readonly facingDeg = input<number>(0);
+  readonly is3d = input<boolean>(false);
 
   readonly imgError = signal(false);
 

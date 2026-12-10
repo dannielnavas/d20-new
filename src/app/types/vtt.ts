@@ -29,14 +29,20 @@ export type TokenBaseSize = '1x1' | '2x2' | '3x3';
 
 export type MiniatureModel =
   | 'rogue-elf'
+  | 'elf-mage-f'
   | 'paladin-dwarf'
+  | 'dwarf-cleric-f'
   | 'sorcerer-human'
   | 'cleric-human'
+  | 'human-knight-m'
   | 'goblin-scout'
   | 'dragon-wyrmling'
   | 'warrior-orc'
   | 'tiefling-warlock'
-  | 'dragonborn-paladin';
+  | 'tiefling-rogue-f'
+  | 'dragonborn-paladin'
+  | 'halfling-bard-m'
+  | 'gnome-artificer-f';
 
 export type CharacterAvailability = 'available' | 'selected' | 'in_use';
 

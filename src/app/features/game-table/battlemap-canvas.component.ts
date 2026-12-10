@@ -161,6 +161,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         [class.cursor-grabbing]="isPanning()"
         [style.filter]="mapCssFilter()"
         [style.transform]="stageTransform()"
+        [style.transform-style]="store.boardViewMode() === '3d' ? 'preserve-3d' : 'flat'"
       >
         <!-- Background Map: Image OR YouTube -->
         @if (store.mapConfig().sourceType === 'youtube' && store.mapConfig().youtubeVideoId) {
@@ -297,17 +298,18 @@ import { CombatTrackerComponent } from './combat-tracker.component';
             [style.left.%]="cellCenterX(tok.gridX)"
             [style.top.%]="cellCenterY(tok.gridY)"
             [style.z-index]="isSelected ? 30 : 20"
-            [style.transform]="
-              store.boardViewMode() === '3d'
-                ? 'translate(-50%, -65%) rotateX(-24deg)'
-                : 'translate(-50%, -50%)'
-            "
+            [style.transform-style]="store.boardViewMode() === '3d' ? 'preserve-3d' : 'flat'"
+            [style.transform]="'translate(-50%, -50%)'"
           >
             <div
               class="relative flex flex-col items-center transition-transform duration-150"
+              [style.transform-style]="store.boardViewMode() === '3d' ? 'preserve-3d' : 'flat'"
               [class.scale-110]="isSelected"
             >
-              <div class="relative flex items-center justify-center transition-all">
+              <div
+                class="relative flex items-center justify-center transition-all"
+                [style.transform-style]="store.boardViewMode() === '3d' ? 'preserve-3d' : 'flat'"
+              >
                 <app-token-avatar
                   variant="standee"
                   [name]="tok.name"
@@ -316,6 +318,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
                   [bgColor]="tok.avatarBg"
                   [size]="tokenPixelSize(tok)"
                   [facingDeg]="tok.rotation ?? 0"
+                  [is3d]="store.boardViewMode() === '3d'"
                 />
               </div>
 
@@ -473,7 +476,7 @@ export class BattlemapCanvasComponent {
 
   readonly stageTransform = computed(() => {
     const base = `translate(${this.store.panX()}px, ${this.store.panY()}px) scale(${this.store.zoom() / 100})`;
-    return this.store.boardViewMode() === '3d' ? `${base} rotateX(28deg)` : base;
+    return this.store.boardViewMode() === '3d' ? `${base} rotateX(44deg)` : base;
   });
 
   tokenPixelSize(tok: VttToken): number {
