@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { LayerMode } from '../../types/vtt';
@@ -48,11 +48,13 @@ interface LayerOption {
         </span>
 
         <a
-          [routerLink]="['/join', store.roomConfig().roomId]"
-          class="hidden items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 md:inline-flex"
+          [routerLink]="['/join', store.roomConfig().roomId, 'character-select']"
+          class="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
         >
           <span class="material-symbols-outlined text-[13px]">person</span>
-          {{ store.currentUserRole() === 'player' ? 'Cambiar personaje' : 'Entrar como jugador' }}
+          <span class="hidden sm:inline">
+            {{ store.currentUserRole() === 'player' ? 'Cambiar personaje' : 'Elegir personaje' }}
+          </span>
         </a>
       </div>
 
@@ -218,6 +220,7 @@ interface LayerOption {
 })
 export class TableTopbarComponent {
   readonly store = inject(SessionStoreService);
+  private readonly router = inject(Router);
   readonly copied = signal(false);
   readonly openSettings = output<'mapa' | 'grid' | 'crear'>();
 
@@ -231,7 +234,11 @@ export class TableTopbarComponent {
   ];
 
   toggleRolePreview(): void {
-    this.store.setUserRole(this.store.currentUserRole() === 'dm' ? 'player' : 'dm');
+    const nextRole = this.store.currentUserRole() === 'dm' ? 'player' : 'dm';
+    this.store.setUserRole(nextRole);
+    if (nextRole === 'player' && !this.store.claimedTokenId()) {
+      void this.router.navigate(['/join', this.store.roomConfig().roomId, 'character-select']);
+    }
   }
 
   toggleViewMode(): void {
