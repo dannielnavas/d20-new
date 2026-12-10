@@ -6,6 +6,7 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
 import { VttToken } from '../../types/vtt';
 
 type SidebarTab = 'personajes' | 'jugadores' | 'notas';
+type EntityFilter = 'all' | 'pc' | 'npc';
 
 @Component({
   selector: 'app-entities-sidebar',
@@ -81,21 +82,69 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
         <div class="flex-1 space-y-2.5 overflow-y-auto p-2.5">
           @switch (activeTab()) {
             @case ('personajes') {
-              @if (store.currentUserRole() === 'dm') {
-                <button
-                  type="button"
-                  (click)="openCreateCharacter.emit()"
-                  class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+              <!-- Filter & Quick Create -->
+              <div class="flex items-center justify-between gap-1.5">
+                <div
+                  class="grid flex-1 grid-cols-3 gap-0.5 rounded-lg border border-slate-800 bg-slate-900/80 p-0.5"
                 >
-                  <span class="material-symbols-outlined text-[15px]">person_add</span>
-                  <span>Crear personaje / NPC</span>
-                </button>
-              }
-              @for (char of store.visibleTokens(); track char.id) {
+                  <button
+                    type="button"
+                    (click)="entityFilter.set('all')"
+                    class="rounded-md py-1 text-[10px] font-medium transition-colors"
+                    [class.bg-slate-800]="entityFilter() === 'all'"
+                    [class.text-slate-100]="entityFilter() === 'all'"
+                    [class.text-slate-400]="entityFilter() !== 'all'"
+                  >
+                    Todos
+                  </button>
+                  <button
+                    type="button"
+                    (click)="entityFilter.set('pc')"
+                    class="rounded-md py-1 text-[10px] font-medium transition-colors"
+                    [class.bg-slate-800]="entityFilter() === 'pc'"
+                    [class.text-emerald-300]="entityFilter() === 'pc'"
+                    [class.text-slate-400]="entityFilter() !== 'pc'"
+                  >
+                    Héroes
+                  </button>
+                  <button
+                    type="button"
+                    (click)="entityFilter.set('npc')"
+                    class="rounded-md py-1 text-[10px] font-medium transition-colors"
+                    [class.bg-slate-800]="entityFilter() === 'npc'"
+                    [class.text-rose-300]="entityFilter() === 'npc'"
+                    [class.text-slate-400]="entityFilter() !== 'npc'"
+                  >
+                    NPCs
+                  </button>
+                </div>
+
+                @if (store.currentUserRole() === 'dm') {
+                  <button
+                    type="button"
+                    (click)="openCreateCharacter.emit()"
+                    title="Crear personaje o NPC"
+                    aria-label="Crear personaje o NPC"
+                    class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition-colors hover:bg-emerald-500/25"
+                  >
+                    <span class="material-symbols-outlined text-[16px]">person_add</span>
+                  </button>
+                }
+              </div>
+
+              @for (char of filteredTokens(); track char.id) {
+                @let isSelected = store.selectedTokenId() === char.id;
+                @let isCurrentTurn = store.activeTurnToken()?.id === char.id;
+                @let hpPct = Math.max(0, Math.min(100, (char.hp / char.maxHp) * 100));
+
                 <article
-                  class="rounded-xl border bg-slate-900/75 p-2.5 transition-colors"
-                  [class.border-emerald-500/60]="store.selectedTokenId() === char.id"
-                  [class.border-slate-800]="store.selectedTokenId() !== char.id"
+                  (click)="store.selectedTokenId.set(char.id)"
+                  class="cursor-pointer rounded-xl border bg-slate-900/75 p-2.5 transition-all"
+                  [class.border-emerald-500/70]="isSelected"
+                  [class.ring-1]="isSelected"
+                  [class.ring-emerald-500/25]="isSelected"
+                  [class.border-slate-800]="!isSelected"
+                  [class.hover:border-slate-700]="!isSelected"
                 >
                   <div class="flex items-center gap-2.5">
                     <app-token-avatar
@@ -103,24 +152,36 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                       [model]="char.model3d"
                       [accentColor]="char.accentColor"
                       [bgColor]="char.avatarBg"
-                      [size]="36"
+                      [size]="38"
                     />
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center justify-between gap-1">
                         <span class="truncate text-xs font-semibold text-slate-100">
                           {{ char.name }}
                         </span>
-                        @if (char.type === 'npc') {
-                          <span
-                            class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300 uppercase"
-                          >
-                            NPC
-                          </span>
-                        }
+                        <div class="flex shrink-0 items-center gap-1">
+                          @if (isCurrentTurn) {
+                            <span
+                              class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300 uppercase"
+                            >
+                              Turno
+                            </span>
+                          }
+                          @if (char.type === 'npc') {
+                            <span
+                              class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300 uppercase"
+                            >
+                              NPC
+                            </span>
+                          }
+                        </div>
                       </div>
-                      <p class="truncate text-[11px] text-slate-400">
-                        {{ char.roleClass }} Nvl {{ char.level }}
-                      </p>
+                      <div
+                        class="mt-0.5 flex items-center justify-between text-[11px] text-slate-400"
+                      >
+                        <span class="truncate">{{ char.roleClass }} Nvl {{ char.level }}</span>
+                        <span class="font-mono text-[10px] text-slate-400">CA {{ char.ac }}</span>
+                      </div>
                     </div>
                   </div>
 
@@ -131,7 +192,7 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                       <span class="font-mono text-slate-100">{{ char.hp }}/{{ char.maxHp }}</span>
                     </span>
                     <span class="text-slate-400">
-                      Iniciativa
+                      Init
                       <span class="font-mono font-semibold text-slate-200">
                         {{
                           char.initiativeMod >= 0 ? '+' + char.initiativeMod : char.initiativeMod
@@ -143,9 +204,10 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                   <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
                     <div
                       class="h-full rounded-full transition-all"
-                      [class.bg-emerald-500]="char.type === 'pc'"
-                      [class.bg-rose-500]="char.type === 'npc'"
-                      [style.width.%]="Math.max(0, Math.min(100, (char.hp / char.maxHp) * 100))"
+                      [class.bg-emerald-500]="hpPct > 50"
+                      [class.bg-amber-500]="hpPct <= 50 && hpPct > 25"
+                      [class.bg-rose-500]="hpPct <= 25"
+                      [style.width.%]="hpPct"
                     ></div>
                   </div>
 
@@ -162,34 +224,37 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                     </div>
                   }
 
-                  <!-- Actions (Icon-only with tooltips) -->
-                  <div class="mt-2.5 grid grid-cols-4 gap-1 border-t border-slate-800/80 pt-2">
+                  <!-- Actions (Icon-only with clean button boxes & tooltips) -->
+                  <div
+                    (click)="$event.stopPropagation()"
+                    class="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-slate-800/80 pt-2"
+                  >
                     <button
                       type="button"
                       (click)="store.startPlacingToken(char.id)"
                       title="Colocar en el mapa"
                       aria-label="Colocar en el mapa"
-                      class="flex h-7 items-center justify-center rounded-md text-emerald-300 transition-colors hover:bg-slate-800"
+                      class="flex h-7 items-center justify-center rounded-lg border border-slate-800/90 bg-slate-950/60 text-emerald-300 transition-colors hover:border-emerald-500/40 hover:bg-slate-800"
                     >
-                      <span class="material-symbols-outlined text-[16px]">add_location_alt</span>
+                      <span class="material-symbols-outlined text-[15px]">add_location_alt</span>
                     </button>
                     <button
                       type="button"
                       (click)="store.centerOnToken(char.id)"
                       title="Centrar vista"
                       aria-label="Centrar vista"
-                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+                      class="flex h-7 items-center justify-center rounded-lg border border-slate-800/90 bg-slate-950/60 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[16px]">my_location</span>
+                      <span class="material-symbols-outlined text-[15px]">my_location</span>
                     </button>
                     <button
                       type="button"
                       (click)="pingToken(char)"
                       title="Enviar ping"
                       aria-label="Enviar ping"
-                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+                      class="flex h-7 items-center justify-center rounded-lg border border-slate-800/90 bg-slate-950/60 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[16px]"
+                      <span class="material-symbols-outlined text-[15px]"
                         >notifications_active</span
                       >
                     </button>
@@ -198,9 +263,9 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                       (click)="sheetToken.set(char)"
                       title="Ver ficha"
                       aria-label="Ver ficha"
-                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+                      class="flex h-7 items-center justify-center rounded-lg border border-slate-800/90 bg-slate-950/60 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[16px]">description</span>
+                      <span class="material-symbols-outlined text-[15px]">description</span>
                     </button>
                   </div>
                 </article>
@@ -415,8 +480,15 @@ export class EntitiesSidebarComponent {
 
   readonly collapsed = signal(false);
   readonly activeTab = signal<SidebarTab>('personajes');
+  readonly entityFilter = signal<EntityFilter>('all');
   readonly sheetToken = signal<VttToken | null>(null);
   readonly openCreateCharacter = output<void>();
+
+  filteredTokens(): VttToken[] {
+    const filter = this.entityFilter();
+    const list = this.store.visibleTokens();
+    return filter === 'all' ? list : list.filter((t) => t.type === filter);
+  }
 
   readonly noteTitle = signal('');
   readonly noteContent = signal('');
