@@ -1,4 +1,6 @@
-<main class="vtt-page-shell mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-8 px-5 py-10 md:px-8 relative z-10">
+<main
+  class="vtt-page-shell mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-8 px-5 py-10 md:px-8 relative z-10"
+>
   <!-- Back -->
   <a
     routerLink="/login"
@@ -8,21 +10,16 @@
     Inicio
   </a>
 
-  <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(225,29,72,0.12),rgba(255,255,255,0))] pointer-events-none"></div>
-
   <header class="space-y-2">
-    <h1 class="font-display text-4xl font-bold tracking-tight bg-gradient-to-br from-white to-slate-400 bg-clip-text text-transparent">
-      Mis Sesiones
-    </h1>
+    <h1 class="font-display text-4xl font-bold tracking-tight text-white">Mis Sesiones</h1>
     <p class="text-slate-400 text-sm">
-      Crea sesiones de juego independientes. Cada sesión genera un enlace único para compartir con tus jugadores.
+      Crea sesiones de juego independientes. Cada sesión genera un enlace único para compartir con
+      tus jugadores.
     </p>
   </header>
 
   <!-- Create session -->
   <section class="vtt-panel space-y-4 relative overflow-hidden">
-    <div class="absolute -top-24 -right-24 w-48 h-48 bg-[var(--vtt-accent)]/10 rounded-full blur-[50px] pointer-events-none"></div>
-
     <header class="vtt-panel-header pb-4 border-b border-white/10">
       <h2 class="font-display text-xl font-bold flex items-center gap-2 text-white">
         <span class="material-symbols-outlined text-[var(--vtt-accent)]">add_circle</span>
@@ -72,9 +69,7 @@
 
   <!-- Sessions list -->
   <section class="space-y-3">
-    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">
-      Sesiones activas
-    </h2>
+    <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Sesiones activas</h2>
 
     @if (loadError()) {
       <div
@@ -107,7 +102,9 @@
             aria-label="Eliminar sesión"
           >
             @if (deletingId() === session.sessionId) {
-              <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+              <span class="material-symbols-outlined animate-spin text-[20px]"
+                >progress_activity</span
+              >
             } @else {
               <span class="material-symbols-outlined text-[20px]">delete</span>
             }
@@ -116,7 +113,9 @@
 
         @if (session.fullSessionUrl) {
           <!-- Shareable URL -->
-          <div class="rounded-lg bg-black/30 border border-white/10 px-3 py-2 flex items-center gap-2 min-w-0">
+          <div
+            class="rounded-lg bg-black/30 border border-white/10 px-3 py-2 flex items-center gap-2 min-w-0"
+          >
             <span class="material-symbols-outlined text-slate-500 text-[16px] shrink-0">link</span>
             <code class="text-xs text-slate-300 truncate flex-1 min-w-0">
               {{ session.fullSessionUrl }}

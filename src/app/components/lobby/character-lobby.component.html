@@ -1,13 +1,18 @@
 <section class="space-y-3">
-
   <header class="flex items-center justify-between pb-1 border-b border-white/8">
     @if (isPlayer() && hasSelectedToken()) {
-      <h2 class="text-[10px] font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-[13px] text-[var(--vtt-accent)]">shield_person</span>
+      <h2
+        class="text-[10px] font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5"
+      >
+        <span class="material-symbols-outlined text-[13px] text-[var(--vtt-accent)]"
+          >shield_person</span
+        >
         Tu personaje
       </h2>
     } @else {
-      <h2 class="text-[10px] font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5">
+      <h2
+        class="text-[10px] font-bold text-slate-300 uppercase tracking-widest flex items-center gap-1.5"
+      >
         <span class="material-symbols-outlined text-[13px] text-slate-500">groups</span>
         Jugadores
       </h2>
@@ -32,16 +37,16 @@
       }
     </p>
   } @else if (isPlayer() && hasSelectedToken()) {
-
     <!-- ── Personaje activo del jugador ── -->
     @if (selectedToken()) {
-      <div class="space-y-3 rounded-xl border border-[var(--vtt-accent)]/25 bg-[var(--vtt-accent)]/5 p-3">
-
+      <div
+        class="space-y-3 rounded-xl border border-[var(--vtt-accent)]/25 bg-[var(--vtt-accent)]/5 p-3"
+      >
         <!-- Avatar + nombre -->
         <div class="flex flex-col items-center gap-2 py-1">
           <div class="relative">
             <div
-              class="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--vtt-accent)]/60 shadow-[0_0_16px_var(--vtt-accent-glow)] bg-slate-950/70"
+              class="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--vtt-accent)]/60 bg-slate-950/70"
             >
               @if (selectedToken()?.imageUrl) {
                 <img
@@ -50,7 +55,9 @@
                   class="h-full w-full object-cover"
                 />
               } @else {
-                <div class="w-full h-full flex items-center justify-center text-3xl font-bold text-slate-200">
+                <div
+                  class="w-full h-full flex items-center justify-center text-3xl font-bold text-slate-200"
+                >
                   {{ selectedInitial() }}
                 </div>
               }
@@ -72,12 +79,16 @@
           <!-- Stats rápidos (HP / AC) -->
           @if (selectedToken()?.hp !== undefined) {
             <div class="flex items-center gap-3 text-xs">
-              <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/50 border border-emerald-700/30 text-emerald-400 font-bold font-mono">
+              <div
+                class="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-950/50 border border-emerald-700/30 text-emerald-400 font-bold font-mono"
+              >
                 <span class="material-symbols-outlined text-[13px]">favorite</span>
                 {{ selectedToken()?.hp }}/{{ selectedToken()?.maxHp }}
               </div>
               @if (selectedToken()?.ac !== undefined) {
-                <div class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-950/50 border border-amber-700/30 text-amber-400 font-bold font-mono">
+                <div
+                  class="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-950/50 border border-amber-700/30 text-amber-400 font-bold font-mono"
+                >
                   <span class="material-symbols-outlined text-[13px]">shield</span>
                   {{ selectedToken()?.ac }}
                 </div>
@@ -90,9 +101,11 @@
         <button
           type="button"
           class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-all"
-          [class]="isEditing()
-            ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30'
-            : 'bg-white/6 text-slate-300 hover:bg-white/12 border border-white/10'"
+          [class]="
+            isEditing()
+              ? 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30'
+              : 'bg-white/6 text-slate-300 hover:bg-white/12 border border-white/10'
+          "
           (click)="toggleEdit()"
         >
           <span class="material-symbols-outlined text-[14px]">
@@ -103,7 +116,6 @@
 
         @if (isEditing()) {
           <div class="space-y-3 pt-1 border-t border-white/8">
-
             <label class="block text-xs">
               <span class="mb-1 block text-slate-400 font-medium">Nombre</span>
               <input
@@ -162,11 +174,17 @@
 
             <div class="space-y-1">
               <span class="block text-xs text-slate-400 font-medium">Condiciones activas</span>
-              <div class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/50 p-2 rounded-lg border border-slate-700/40">
+              <div
+                class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/50 p-2 rounded-lg border border-slate-700/40"
+              >
                 @for (cond of availableConditions; track cond) {
                   <label
                     class="flex items-center gap-1.5 px-1 py-0.5 rounded select-none text-[10px]"
-                    [ngClass]="isPlayer() ? 'cursor-not-allowed opacity-40' : 'hover:bg-slate-800/30 cursor-pointer'"
+                    [ngClass]="
+                      isPlayer()
+                        ? 'cursor-not-allowed opacity-40'
+                        : 'hover:bg-slate-800/30 cursor-pointer'
+                    "
                   >
                     <input
                       type="checkbox"
@@ -230,9 +248,7 @@
         </button>
       </div>
     }
-
   } @else {
-
     <!-- ── Lista de personajes disponibles ── -->
     @if (availablePcs().length === 0) {
       <div class="flex flex-col items-center gap-2 py-6 text-center">
@@ -247,22 +263,26 @@
           <button
             type="button"
             class="flex w-full items-center gap-3 rounded-xl border bg-slate-900/40 px-2.5 py-2.5 text-left transition-all"
-            [class]="isClaimedByCurrentPlayer(token)
-              ? 'border-[var(--vtt-accent)]/50 ring-1 ring-[var(--vtt-accent)]/20 bg-[var(--vtt-accent)]/5'
-              : token.claimedBy
-              ? 'border-slate-700/30 opacity-70 cursor-not-allowed'
-              : 'border-slate-700/40 hover:border-[var(--vtt-accent)]/40 hover:bg-slate-900/70 cursor-pointer'"
+            [class]="
+              isClaimedByCurrentPlayer(token)
+                ? 'border-[var(--vtt-accent)]/50 ring-1 ring-[var(--vtt-accent)]/20 bg-[var(--vtt-accent)]/5'
+                : token.claimedBy
+                  ? 'border-slate-700/30 opacity-70 cursor-not-allowed'
+                  : 'border-slate-700/40 hover:border-[var(--vtt-accent)]/40 hover:bg-slate-900/70 cursor-pointer'
+            "
             [disabled]="!canClaim(token)"
             (click)="selectPc(token)"
           >
             <!-- Avatar más grande -->
             <div
               class="w-12 h-12 shrink-0 rounded-full overflow-hidden border-2 bg-slate-950/70 flex items-center justify-center text-sm font-bold text-slate-200"
-              [class]="isClaimedByCurrentPlayer(token)
-                ? 'border-[var(--vtt-accent)]/60'
-                : token.claimedBy
-                ? 'border-slate-600/30'
-                : 'border-slate-600/50'"
+              [class]="
+                isClaimedByCurrentPlayer(token)
+                  ? 'border-[var(--vtt-accent)]/60'
+                  : token.claimedBy
+                    ? 'border-slate-600/30'
+                    : 'border-slate-600/50'
+              "
             >
               @if (token.imageUrl) {
                 <img [src]="token.imageUrl" [alt]="token.name" class="h-full w-full object-cover" />
@@ -273,16 +293,20 @@
 
             <!-- Info del personaje -->
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-semibold text-slate-200 leading-tight">{{ token.name }}</p>
+              <p class="truncate text-sm font-semibold text-slate-200 leading-tight">
+                {{ token.name }}
+              </p>
 
               <!-- Estado de disponibilidad -->
               <p
                 class="text-[10px] font-medium mt-0.5 flex items-center gap-1"
-                [class]="isClaimedByCurrentPlayer(token)
-                  ? 'text-[var(--vtt-accent)]'
-                  : token.claimedBy
-                  ? 'text-slate-600'
-                  : 'text-emerald-500'"
+                [class]="
+                  isClaimedByCurrentPlayer(token)
+                    ? 'text-[var(--vtt-accent)]'
+                    : token.claimedBy
+                      ? 'text-slate-600'
+                      : 'text-emerald-500'
+                "
               >
                 @if (isClaimedByCurrentPlayer(token)) {
                   <span class="material-symbols-outlined text-[12px]">check_circle</span>
@@ -302,9 +326,9 @@
                   <div
                     class="h-full rounded-full transition-all"
                     [ngClass]="{
-                      'bg-emerald-500': (token.hp / token.maxHp) > 0.5,
-                      'bg-amber-500': (token.hp / token.maxHp) <= 0.5 && (token.hp / token.maxHp) > 0.2,
-                      'bg-rose-500': (token.hp / token.maxHp) <= 0.2
+                      'bg-emerald-500': token.hp / token.maxHp > 0.5,
+                      'bg-amber-500': token.hp / token.maxHp <= 0.5 && token.hp / token.maxHp > 0.2,
+                      'bg-rose-500': token.hp / token.maxHp <= 0.2,
                     }"
                     [style.width.%]="(token.hp / token.maxHp) * 100"
                   ></div>
@@ -313,16 +337,20 @@
             </div>
 
             @if (isClaimedByCurrentPlayer(token)) {
-              <span class="material-symbols-outlined text-[16px] text-[var(--vtt-accent)] shrink-0">check_circle</span>
+              <span class="material-symbols-outlined text-[16px] text-[var(--vtt-accent)] shrink-0"
+                >check_circle</span
+              >
             } @else if (!token.claimedBy) {
-              <span class="material-symbols-outlined text-[16px] text-slate-600 shrink-0 group-hover:text-slate-400">chevron_right</span>
+              <span
+                class="material-symbols-outlined text-[16px] text-slate-600 shrink-0 group-hover:text-slate-400"
+                >chevron_right</span
+              >
             }
           </button>
         </li>
       }
     </ul>
   }
-
 </section>
 
 <!-- ══ Modal: configurar personaje al reclamar ══ -->
@@ -333,8 +361,9 @@
     aria-modal="true"
     [attr.aria-label]="'Reclamar personaje: ' + pendingToken()?.name"
   >
-    <div class="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden">
-
+    <div
+      class="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden"
+    >
       <!-- Imagen del personaje en la cabecera -->
       <div class="relative h-28 bg-slate-950 overflow-hidden flex items-center justify-center">
         @if (pendingToken()?.imageUrl) {
@@ -343,10 +372,16 @@
             [alt]="pendingToken()?.name"
             class="w-full h-full object-cover opacity-40"
           />
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"></div>
+          <div
+            class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent"
+          ></div>
         } @else {
-          <div class="w-full h-full bg-gradient-to-br from-slate-900 to-slate-950 flex items-center justify-center">
-            <span class="text-7xl font-black text-slate-800">{{ pendingToken()?.name?.slice(0, 1)?.toUpperCase() }}</span>
+          <div
+            class="w-full h-full bg-gradient-to-br from-slate-900 to-slate-950 flex items-center justify-center"
+          >
+            <span class="text-7xl font-black text-slate-800">{{
+              pendingToken()?.name?.slice(0, 1)?.toUpperCase()
+            }}</span>
           </div>
         }
 
@@ -356,7 +391,11 @@
             class="w-16 h-16 rounded-full overflow-hidden border-3 border-slate-900 bg-slate-800 shadow-xl flex items-center justify-center text-2xl font-bold text-slate-200"
           >
             @if (pendingToken()?.imageUrl) {
-              <img [src]="pendingToken()!.imageUrl" [alt]="pendingToken()?.name" class="w-full h-full object-cover" />
+              <img
+                [src]="pendingToken()!.imageUrl"
+                [alt]="pendingToken()?.name"
+                class="w-full h-full object-cover"
+              />
             } @else {
               {{ pendingToken()?.name?.slice(0, 1)?.toUpperCase() }}
             }
@@ -367,14 +406,18 @@
       <!-- Contenido del modal -->
       <div class="px-5 pt-12 pb-5 space-y-5">
         <div class="text-center">
-          <h3 class="text-lg font-bold font-display text-white tracking-tight">{{ pendingToken()?.name }}</h3>
+          <h3 class="text-lg font-bold font-display text-white tracking-tight">
+            {{ pendingToken()?.name }}
+          </h3>
           <p class="text-xs text-slate-500 mt-0.5">Ingresa los valores iniciales de tu personaje</p>
         </div>
 
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1.5">
-              <label class="block text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              <label
+                class="block text-[10px] font-semibold uppercase tracking-widest text-slate-500"
+              >
                 HP Actual
               </label>
               <input
@@ -383,11 +426,17 @@
                 placeholder="—"
                 min="0"
                 [value]="pendingHp() !== null ? pendingHp() : ''"
-                (input)="pendingHp.set($any($event.target).value !== '' ? +$any($event.target).value : null)"
+                (input)="
+                  pendingHp.set(
+                    $any($event.target).value !== '' ? +$any($event.target).value : null
+                  )
+                "
               />
             </div>
             <div class="space-y-1.5">
-              <label class="block text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              <label
+                class="block text-[10px] font-semibold uppercase tracking-widest text-slate-500"
+              >
                 HP Máximo
               </label>
               <input
@@ -396,7 +445,11 @@
                 placeholder="—"
                 min="1"
                 [value]="pendingMaxHp() !== null ? pendingMaxHp() : ''"
-                (input)="pendingMaxHp.set($any($event.target).value !== '' ? +$any($event.target).value : null)"
+                (input)="
+                  pendingMaxHp.set(
+                    $any($event.target).value !== '' ? +$any($event.target).value : null
+                  )
+                "
               />
             </div>
           </div>
@@ -411,7 +464,9 @@
               placeholder="—"
               min="0"
               [value]="pendingAc() !== null ? pendingAc() : ''"
-              (input)="pendingAc.set($any($event.target).value !== '' ? +$any($event.target).value : null)"
+              (input)="
+                pendingAc.set($any($event.target).value !== '' ? +$any($event.target).value : null)
+              "
             />
           </div>
         </div>
@@ -426,7 +481,7 @@
           </button>
           <button
             type="button"
-            class="flex-1 py-2.5 rounded-xl bg-[var(--vtt-accent)] hover:bg-[var(--vtt-accent-soft)] text-white font-bold text-sm transition-all shadow-[0_0_20px_var(--vtt-accent-glow)] disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
+            class="flex-1 py-2.5 rounded-xl bg-[var(--vtt-accent)] hover:bg-[var(--vtt-accent-soft)] text-white font-bold text-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             [disabled]="pendingHp() === null || pendingMaxHp() === null || pendingAc() === null"
             (click)="confirmClaim()"
           >

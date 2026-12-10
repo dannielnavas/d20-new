@@ -107,7 +107,10 @@
               <option value="9:16">Vertical 9:16 (900×1600)</option>
               <option value="custom">Personalizado…</option>
             </select>
-            <span class="material-symbols-outlined absolute right-2 top-2 text-[20px] text-slate-400 pointer-events-none">arrow_drop_down</span>
+            <span
+              class="material-symbols-outlined absolute right-2 top-2 text-[20px] text-slate-400 pointer-events-none"
+              >arrow_drop_down</span
+            >
           </div>
         </div>
 
@@ -250,7 +253,7 @@
         }
         <button
           type="button"
-          class="w-full py-1.5 bg-[var(--vtt-accent)] hover:bg-[var(--vtt-accent-soft)] text-white text-sm font-semibold rounded-lg transition-colors shadow-[0_0_12px_var(--vtt-accent-glow)]"
+          class="w-full py-1.5 bg-[var(--vtt-accent)] hover:bg-[var(--vtt-accent-soft)] text-white text-sm font-semibold rounded-lg transition-colors"
           (click)="createPcs()"
         >
           Spawn PCs
@@ -368,7 +371,9 @@
               } @else {
                 <!-- Formulario de edición inline para PNJ -->
                 <div class="space-y-1.5 w-full">
-                  <p class="text-[10px] font-bold text-amber-300 uppercase tracking-wider mb-1">Editando: {{ token.name }}</p>
+                  <p class="text-[10px] font-bold text-amber-300 uppercase tracking-wider mb-1">
+                    Editando: {{ token.name }}
+                  </p>
                   <input
                     type="text"
                     class="w-full rounded-md border border-amber-700/50 bg-slate-900/80 px-2 py-1 text-xs text-slate-200 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
@@ -411,7 +416,9 @@
 
                   <!-- Selector de Aura/Brillo -->
                   <div class="space-y-1">
-                    <label class="text-[10px] font-semibold text-slate-400 block">Aura / Brillo</label>
+                    <label class="text-[10px] font-semibold text-slate-400 block"
+                      >Aura / Brillo</label
+                    >
                     <select
                       class="w-full rounded-md border border-amber-700/30 bg-slate-900/80 px-2 py-1 text-xs text-slate-200 outline-none focus:border-amber-500"
                       [value]="editingFrameColor() || ''"
@@ -425,10 +432,16 @@
 
                   <!-- Selector de Estados Alterados -->
                   <div class="space-y-1">
-                    <label class="text-[10px] font-semibold text-slate-400 block">Estados / Condiciones</label>
-                    <div class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/40 p-1 rounded-md border border-slate-800">
+                    <label class="text-[10px] font-semibold text-slate-400 block"
+                      >Estados / Condiciones</label
+                    >
+                    <div
+                      class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/40 p-1 rounded-md border border-slate-800"
+                    >
                       @for (cond of availableConditions; track cond) {
-                        <label class="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-slate-800/40 cursor-pointer select-none text-[10px]">
+                        <label
+                          class="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-slate-800/40 cursor-pointer select-none text-[10px]"
+                        >
                           <input
                             type="checkbox"
                             class="w-3 h-3 rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0 focus:ring-offset-0"
@@ -446,12 +459,16 @@
                       type="button"
                       class="flex-1 py-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-md transition-colors"
                       (click)="saveEditingToken()"
-                    >Guardar</button>
+                    >
+                      Guardar
+                    </button>
                     <button
                       type="button"
                       class="flex-1 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-md transition-colors"
                       (click)="cancelEditingToken()"
-                    >Cancelar</button>
+                    >
+                      Cancelar
+                    </button>
                   </div>
                 </div>
               }
@@ -462,7 +479,9 @@
     </div>
 
     <!-- PC Management: editar y liberar personajes -->
-    <div class="space-y-2 rounded-xl border border-[var(--vtt-accent)]/25 bg-[var(--vtt-accent)]/5 p-3 shadow-inner">
+    <div
+      class="space-y-2 rounded-xl border border-[var(--vtt-accent)]/25 bg-[var(--vtt-accent)]/5 p-3 shadow-inner"
+    >
       <div class="flex items-center justify-between pb-2 border-b border-white/5">
         <h3
           class="text-xs font-semibold uppercase tracking-wider text-[var(--vtt-accent)] flex items-center gap-1.5"
@@ -504,7 +523,10 @@
                         token.name
                       }}</span>
                       @if (token.claimedBy) {
-                        <span class="text-[9px] text-[var(--vtt-accent)] font-semibold uppercase tracking-wide">Reclamado</span>
+                        <span
+                          class="text-[9px] text-[var(--vtt-accent)] font-semibold uppercase tracking-wide"
+                          >Reclamado</span
+                        >
                       } @else {
                         <span class="text-[9px] text-slate-500">Sin reclamar</span>
                       }
@@ -548,7 +570,9 @@
               } @else {
                 <!-- Formulario de edición inline -->
                 <div class="space-y-1.5">
-                  <p class="text-[10px] font-bold text-amber-300 uppercase tracking-wider mb-1">Editando: {{ token.name }}</p>
+                  <p class="text-[10px] font-bold text-amber-300 uppercase tracking-wider mb-1">
+                    Editando: {{ token.name }}
+                  </p>
                   <input
                     type="text"
                     class="w-full rounded-md border border-amber-700/50 bg-slate-900/80 px-2 py-1 text-xs text-slate-200 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
@@ -591,7 +615,9 @@
 
                   <!-- Selector de Aura/Brillo -->
                   <div class="space-y-1">
-                    <label class="text-[10px] font-semibold text-slate-400 block">Aura / Brillo</label>
+                    <label class="text-[10px] font-semibold text-slate-400 block"
+                      >Aura / Brillo</label
+                    >
                     <select
                       class="w-full rounded-md border border-amber-700/30 bg-slate-900/80 px-2 py-1 text-xs text-slate-200 outline-none focus:border-amber-500"
                       [value]="editingFrameColor() || ''"
@@ -605,10 +631,16 @@
 
                   <!-- Selector de Estados Alterados -->
                   <div class="space-y-1">
-                    <label class="text-[10px] font-semibold text-slate-400 block">Estados / Condiciones</label>
-                    <div class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/40 p-1 rounded-md border border-slate-800">
+                    <label class="text-[10px] font-semibold text-slate-400 block"
+                      >Estados / Condiciones</label
+                    >
+                    <div
+                      class="grid grid-cols-2 gap-1 max-h-24 overflow-y-auto scrollbar-thin bg-slate-950/40 p-1 rounded-md border border-slate-800"
+                    >
                       @for (cond of availableConditions; track cond) {
-                        <label class="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-slate-800/40 cursor-pointer select-none text-[10px]">
+                        <label
+                          class="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-slate-800/40 cursor-pointer select-none text-[10px]"
+                        >
                           <input
                             type="checkbox"
                             class="w-3 h-3 rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0 focus:ring-offset-0"
@@ -626,12 +658,16 @@
                       type="button"
                       class="flex-1 py-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-md transition-colors"
                       (click)="saveEditingToken()"
-                    >Guardar</button>
+                    >
+                      Guardar
+                    </button>
                     <button
                       type="button"
                       class="flex-1 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-md transition-colors"
                       (click)="cancelEditingToken()"
-                    >Cancelar</button>
+                    >
+                      Cancelar
+                    </button>
                   </div>
                 </div>
               }
