@@ -1,0 +1,736 @@
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+
+import { SocketService } from '../../services/socket.service';
+import {
+  DiceRollRecord,
+  DieType,
+  GridConfig,
+  LayerMode,
+  MapConfig,
+  MeasurementLine,
+  PingMarker,
+  RollMode,
+  RoomConfig,
+  RoomNote,
+  UserRole,
+  VideoParticipant,
+  VttToken,
+} from '../../types/vtt';
+import { extractYoutubeVideoId } from '../../shared/utils/youtube.util';
+
+const DEFAULT_PLAZA_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <radialGradient id="plazaGrad" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#3a332a"/>
+      <stop offset="65%" stop-color="#27241e"/>
+      <stop offset="100%" stop-color="#191b18"/>
+    </radialGradient>
+    <pattern id="cobble" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="none"/>
+      <path d="M0 20 H40 M20 0 V40" stroke="#4a4236" stroke-width="1" opacity="0.35"/>
+      <circle cx="10" cy="10" r="6" fill="#463f34" opacity="0.25"/>
+      <circle cx="30" cy="30" r="7" fill="#3c362c" opacity="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="800" fill="#1e241b"/>
+  <rect width="1200" height="800" fill="url(#plazaGrad)" opacity="0.92"/>
+  <rect width="1200" height="800" fill="url(#cobble)"/>
+  <!-- Roads -->
+  <path d="M 0 380 Q 320 390 600 400 T 1200 420" stroke="#4c4337" stroke-width="110" fill="none" opacity="0.55"/>
+  <path d="M 590 0 Q 600 220 600 400 T 620 800" stroke="#4c4337" stroke-width="95" fill="none" opacity="0.55"/>
+  <!-- Central stone plaza circle -->
+  <circle cx="600" cy="400" r="175" fill="#3b362e" stroke="#635847" stroke-width="5"/>
+  <circle cx="600" cy="400" r="135" fill="#464037" stroke="#5b5142" stroke-width="2" stroke-dasharray="14 8"/>
+  <circle cx="600" cy="400" r="75" fill="#38332c" stroke="#6d614f" stroke-width="3"/>
+  <circle cx="600" cy="400" r="24" fill="#2c2822" stroke="#786b57" stroke-width="2"/>
+  <!-- Village roofs (top-left, top-right, bottom-left, bottom-right) -->
+  <g opacity="0.88">
+    <rect x="65" y="45" width="210" height="145" rx="6" fill="#5e2a25" stroke="#2c1613" stroke-width="4"/>
+    <line x1="65" y1="117" x2="275" y2="117" stroke="#3b1814" stroke-width="4"/>
+    <rect x="330" y="30" width="160" height="115" rx="6" fill="#4a382c" stroke="#241a14" stroke-width="4"/>
+    <rect x="850" y="55" width="230" height="150" rx="6" fill="#563529" stroke="#261712" stroke-width="4"/>
+    <line x1="850" y1="130" x2="1080" y2="130" stroke="#331d16" stroke-width="4"/>
+    <rect x="80" y="560" width="220" height="160" rx="6" fill="#4b352a" stroke="#231812" stroke-width="4"/>
+    <rect x="880" y="520" width="240" height="175" rx="6" fill="#5c2d27" stroke="#291412" stroke-width="4"/>
+    <line x1="880" y1="607" x2="1120" y2="607" stroke="#381915" stroke-width="4"/>
+  </g>
+  <!-- Trees & foliage -->
+  <g opacity="0.85">
+    <circle cx="330" cy="240" r="38" fill="#294225" stroke="#182915" stroke-width="3"/>
+    <circle cx="760" cy="180" r="42" fill="#2e4a29" stroke="#182915" stroke-width="3"/>
+    <circle cx="240" cy="480" r="34" fill="#273f23" stroke="#182915" stroke-width="3"/>
+    <circle cx="810" cy="640" r="44" fill="#2d4828" stroke="#182915" stroke-width="3"/>
+    <circle cx="440" cy="670" r="36" fill="#263d22" stroke="#182915" stroke-width="3"/>
+  </g>
+</svg>
+`)}`;
+
+const INITIAL_TOKENS: VttToken[] = [
+  {
+    id: 'tok-aelar',
+    type: 'pc',
+    name: 'Aelar',
+    roleClass: 'Pícaro',
+    level: 4,
+    hp: 10,
+    maxHp: 18,
+    ac: 15,
+    initiativeMod: 4,
+    conditions: ['Sigilo', 'Velocidad', 'Haste'],
+    baseSize: '1x1',
+    model3d: 'rogue-elf',
+    accentColor: '#10b981',
+    avatarBg: '#16342b',
+    gridX: 4,
+    gridY: 6,
+    claimedByPlayer: 'Sofía',
+    availability: 'in_use',
+  },
+  {
+    id: 'tok-brynn',
+    type: 'pc',
+    name: 'Brynn',
+    roleClass: 'Paladín',
+    level: 4,
+    hp: 26,
+    maxHp: 26,
+    ac: 18,
+    initiativeMod: 2,
+    conditions: ['Bendición'],
+    baseSize: '1x1',
+    model3d: 'paladin-dwarf',
+    accentColor: '#3b82f6',
+    avatarBg: '#182b47',
+    gridX: 6,
+    gridY: 3,
+    claimedByPlayer: 'David',
+    availability: 'available',
+  },
+  {
+    id: 'tok-lyra',
+    type: 'pc',
+    name: 'Lyra',
+    roleClass: 'Hechicera',
+    level: 4,
+    hp: 16,
+    maxHp: 16,
+    ac: 13,
+    initiativeMod: 3,
+    conditions: [],
+    baseSize: '1x1',
+    model3d: 'sorcerer-human',
+    accentColor: '#a855f7',
+    avatarBg: '#2e1a47',
+    gridX: 3,
+    gridY: 4,
+    claimedByPlayer: 'Mateo',
+    availability: 'available',
+  },
+  {
+    id: 'tok-kaelen',
+    type: 'pc',
+    name: 'Kaelen',
+    roleClass: 'Clérigo',
+    level: 4,
+    hp: 22,
+    maxHp: 22,
+    ac: 17,
+    initiativeMod: 1,
+    conditions: [],
+    baseSize: '1x1',
+    model3d: 'cleric-human',
+    accentColor: '#f59e0b',
+    avatarBg: '#3a2b14',
+    gridX: 5,
+    gridY: 7,
+    claimedByPlayer: 'Lucas',
+    availability: 'available',
+  },
+  {
+    id: 'tok-trasgo-1',
+    type: 'npc',
+    name: 'Trasgo 1',
+    roleClass: 'Hostigador',
+    level: 2,
+    hp: 12,
+    maxHp: 12,
+    ac: 13,
+    initiativeMod: 2,
+    conditions: [],
+    baseSize: '1x1',
+    model3d: 'goblin-scout',
+    accentColor: '#ef4444',
+    avatarBg: '#3c1818',
+    gridX: 10,
+    gridY: 5,
+    availability: 'in_use',
+  },
+  {
+    id: 'tok-trasgo-2',
+    type: 'npc',
+    name: 'Trasgo 2',
+    roleClass: 'Arquero',
+    level: 2,
+    hp: 12,
+    maxHp: 12,
+    ac: 13,
+    initiativeMod: 2,
+    conditions: [],
+    baseSize: '1x1',
+    model3d: 'goblin-scout',
+    accentColor: '#ef4444',
+    avatarBg: '#3c1818',
+    gridX: 11,
+    gridY: 3,
+    availability: 'in_use',
+  },
+];
+
+const INITIAL_PARTICIPANTS: VideoParticipant[] = [
+  {
+    id: 'part-dm',
+    role: 'dm',
+    playerName: 'Carlos',
+    characterName: 'DM',
+    isSpeaking: false,
+    isMuted: false,
+    isCameraOff: false,
+    signalStrength: 3,
+    avatarColor: '#f59e0b',
+  },
+  {
+    id: 'part-aelar',
+    role: 'player',
+    playerName: 'Sofía',
+    characterName: 'Aelar',
+    tokenId: 'tok-aelar',
+    isSpeaking: true,
+    isMuted: false,
+    isCameraOff: false,
+    signalStrength: 3,
+    avatarColor: '#10b981',
+  },
+  {
+    id: 'part-brynn',
+    role: 'player',
+    playerName: 'David',
+    characterName: 'Brynn',
+    tokenId: 'tok-brynn',
+    isSpeaking: false,
+    isMuted: false,
+    isCameraOff: false,
+    signalStrength: 3,
+    avatarColor: '#3b82f6',
+  },
+  {
+    id: 'part-lyra',
+    role: 'player',
+    playerName: 'Mateo',
+    characterName: 'Lyra',
+    tokenId: 'tok-lyra',
+    isSpeaking: false,
+    isMuted: false,
+    isCameraOff: false,
+    signalStrength: 2,
+    avatarColor: '#a855f7',
+  },
+  {
+    id: 'part-kaelen',
+    role: 'player',
+    playerName: 'Lucas',
+    characterName: 'Kaelen',
+    tokenId: 'tok-kaelen',
+    isSpeaking: false,
+    isMuted: false,
+    isCameraOff: false,
+    signalStrength: 3,
+    avatarColor: '#f59e0b',
+  },
+];
+
+const INITIAL_DICE_HISTORY: DiceRollRecord[] = [
+  {
+    id: 'roll-1',
+    rollerName: 'DM',
+    rollerRole: 'dm',
+    dieType: 'd20',
+    quantity: 1,
+    modifier: 5,
+    mode: 'normal',
+    rolls: [13],
+    keptRoll: 13,
+    total: 18,
+    secretDmOnly: false,
+    timestamp: Date.now() - 60_000,
+  },
+  {
+    id: 'roll-2',
+    rollerName: 'DM',
+    rollerRole: 'dm',
+    dieType: 'd20',
+    quantity: 1,
+    modifier: 5,
+    mode: 'normal',
+    rolls: [11],
+    keptRoll: 11,
+    total: 16,
+    secretDmOnly: false,
+    timestamp: Date.now() - 120_000,
+  },
+  {
+    id: 'roll-3',
+    rollerName: 'Aelar',
+    rollerRole: 'player',
+    dieType: 'd20',
+    quantity: 1,
+    modifier: 4,
+    mode: 'advantage',
+    rolls: [9, 17],
+    keptRoll: 17,
+    total: 21,
+    secretDmOnly: false,
+    timestamp: Date.now() - 180_000,
+  },
+];
+
+const INITIAL_NOTES: RoomNote[] = [
+  {
+    id: 'note-1',
+    title: 'Emboscada en la Plaza de Phandalin',
+    content:
+      'Los trasgos vigilan desde el norte. Si Trasgo 1 cae por debajo de 6 HP, intentará huir hacia el callejón.',
+    author: 'DM Carlos',
+    dmOnly: true,
+    updatedAt: Date.now() - 300_000,
+  },
+  {
+    id: 'note-2',
+    title: 'Objetivo del grupo',
+    content: 'Reunirse con Sildar Hallwinter en la posada Stonehill tras despejar la plaza.',
+    author: 'Sofía (Aelar)',
+    dmOnly: false,
+    updatedAt: Date.now() - 240_000,
+  },
+];
+
+@Injectable({ providedIn: 'root' })
+export class SessionStoreService {
+  private readonly socket = inject(SocketService);
+
+  // ── Room & User Identity ────────────────────────────────────────────
+  readonly roomConfig = signal<RoomConfig>({
+    roomId: '06967b',
+    name: 'Sala 06967b',
+    visibility: 'private',
+    password: '',
+    maxPlayers: 6,
+    isStarted: true,
+  });
+
+  readonly currentUserRole = signal<UserRole>('dm');
+  readonly currentPlayerName = signal<string>('Carlos');
+  readonly claimedTokenId = signal<string | null>(null);
+  readonly isConnected = signal<boolean>(true);
+  readonly localMediaGranted = signal<boolean>(false);
+
+  // ── Map & Grid Configuration ────────────────────────────────────────
+  readonly mapConfig = signal<MapConfig>({
+    sourceType: 'image',
+    imageUrl: DEFAULT_PLAZA_SVG,
+    imageScale: 100,
+    offsetX: 0,
+    offsetY: 0,
+    opacity: 100,
+    youtubeUrl: '',
+    youtubeVideoId: '',
+    youtubePlaying: true,
+    youtubeLoop: true,
+    youtubeMuted: true,
+    youtubeVolume: 35,
+  });
+
+  readonly gridConfig = signal<GridConfig>({
+    type: 'square',
+    columns: 16,
+    rows: 10,
+    color: '#94a3b8',
+    opacity: 28,
+    snapToGrid: true,
+  });
+
+  // ── Tokens & Board Interaction ──────────────────────────────────────
+  readonly tokens = signal<VttToken[]>(INITIAL_TOKENS);
+  readonly selectedTokenId = signal<string | null>('tok-aelar');
+  readonly activeLayer = signal<LayerMode>('mapa');
+  readonly zoom = signal<number>(100);
+  readonly panX = signal<number>(0);
+  readonly panY = signal<number>(0);
+  readonly activePing = signal<PingMarker | null>(null);
+  readonly activeMeasurement = signal<MeasurementLine | null>({
+    fromX: 6,
+    fromY: 3,
+    toX: 10,
+    toY: 5,
+    meters: 9,
+    feet: 30,
+  });
+
+  // ── Video Strip ─────────────────────────────────────────────────────
+  readonly participants = signal<VideoParticipant[]>(INITIAL_PARTICIPANTS);
+  readonly hideCameras = signal<boolean>(false);
+  readonly localMicMuted = signal<boolean>(false);
+  readonly localCamOff = signal<boolean>(false);
+
+  // ── Combat & Initiative ─────────────────────────────────────────────
+  readonly combatRound = signal<number>(2);
+  readonly combatOrder = signal<string[]>([
+    'tok-aelar',
+    'tok-trasgo-1',
+    'tok-brynn',
+    'tok-trasgo-2',
+    'tok-lyra',
+  ]);
+  readonly activeTurnIndex = signal<number>(0);
+  readonly combatTrackerVisible = signal<boolean>(true);
+  readonly turnElapsedSeconds = signal<number>(34);
+
+  // ── Dice & Notes ────────────────────────────────────────────────────
+  readonly diceHistory = signal<DiceRollRecord[]>(INITIAL_DICE_HISTORY);
+  readonly notes = signal<RoomNote[]>(INITIAL_NOTES);
+
+  // ── Computed Selectors ──────────────────────────────────────────────
+  readonly playerCount = computed(
+    () => this.participants().filter((p) => p.role === 'player').length,
+  );
+
+  readonly pcTokens = computed(() => this.tokens().filter((t) => t.type === 'pc'));
+
+  readonly npcTokens = computed(() => this.tokens().filter((t) => t.type === 'npc'));
+
+  readonly visibleTokens = computed(() => {
+    const role = this.currentUserRole();
+    return this.tokens().filter((t) => role === 'dm' || !t.hiddenFromPlayers);
+  });
+
+  readonly selectedToken = computed(
+    () => this.tokens().find((t) => t.id === this.selectedTokenId()) ?? null,
+  );
+
+  readonly combatTurnTokens = computed(() => {
+    const map = new Map(this.tokens().map((t) => [t.id, t]));
+    return this.combatOrder()
+      .map((id) => map.get(id))
+      .filter((t): t is VttToken => t !== undefined);
+  });
+
+  readonly activeTurnToken = computed(() => {
+    const list = this.combatTurnTokens();
+    if (list.length === 0) return null;
+    const idx = this.activeTurnIndex() % list.length;
+    return list[idx] ?? null;
+  });
+
+  readonly visibleDiceHistory = computed(() => {
+    const role = this.currentUserRole();
+    return this.diceHistory().filter((r) => role === 'dm' || !r.secretDmOnly);
+  });
+
+  readonly inviteUrl = computed(() => {
+    const id = this.roomConfig().roomId;
+    if (typeof window === 'undefined') {
+      return `/join/${id}`;
+    }
+    return `${window.location.origin}/join/${id}`;
+  });
+
+  constructor() {
+    effect(() => {
+      const room = this.roomConfig();
+      if (typeof document !== 'undefined') {
+        document.title = `${room.name} • D20 VTT`;
+      }
+    });
+  }
+
+  // ── Room Actions ────────────────────────────────────────────────────
+  setRoomId(roomId: string): void {
+    const clean = roomId.trim() || '06967b';
+    this.roomConfig.update((prev) => ({
+      ...prev,
+      roomId: clean,
+      name: prev.roomId === clean ? prev.name : `Sala ${clean}`,
+    }));
+  }
+
+  updateRoomConfig(patch: Partial<RoomConfig>): void {
+    this.roomConfig.update((prev) => ({ ...prev, ...patch }));
+  }
+
+  setUserRole(role: UserRole): void {
+    this.currentUserRole.set(role);
+  }
+
+  setPlayerName(name: string): void {
+    const clean = name.trim();
+    if (clean) {
+      this.currentPlayerName.set(clean);
+    }
+  }
+
+  // ── Map & Grid Actions ──────────────────────────────────────────────
+  updateMapConfig(patch: Partial<MapConfig>): void {
+    this.mapConfig.update((prev) => {
+      const next = { ...prev, ...patch };
+      if (patch.youtubeUrl !== undefined) {
+        const extracted = extractYoutubeVideoId(patch.youtubeUrl);
+        if (extracted) {
+          next.youtubeVideoId = extracted;
+        }
+      }
+      return next;
+    });
+    this.socket.emit('room:map-update', this.mapConfig());
+  }
+
+  updateGridConfig(patch: Partial<GridConfig>): void {
+    this.gridConfig.update((prev) => ({ ...prev, ...patch }));
+  }
+
+  // ── Token Actions ───────────────────────────────────────────────────
+  addToken(token: Omit<VttToken, 'id'>): void {
+    const id = `tok-${Date.now().toString(36)}`;
+    this.tokens.update((list) => [...list, { ...token, id }]);
+    this.combatOrder.update((order) => [...order, id]);
+  }
+
+  updateToken(tokenId: string, patch: Partial<VttToken>): void {
+    this.tokens.update((list) => list.map((t) => (t.id === tokenId ? { ...t, ...patch } : t)));
+  }
+
+  removeToken(tokenId: string): void {
+    this.tokens.update((list) => list.filter((t) => t.id !== tokenId));
+    this.combatOrder.update((order) => order.filter((id) => id !== tokenId));
+    if (this.selectedTokenId() === tokenId) {
+      this.selectedTokenId.set(null);
+    }
+  }
+
+  moveToken(tokenId: string, gridX: number, gridY: number): void {
+    const grid = this.gridConfig();
+    const clampedX = Math.max(0, Math.min(grid.columns - 1, gridX));
+    const clampedY = Math.max(0, Math.min(grid.rows - 1, gridY));
+    this.updateToken(tokenId, { gridX: clampedX, gridY: clampedY });
+    this.socket.emit('token:move', { tokenId, x: clampedX, y: clampedY });
+  }
+
+  claimCharacter(tokenId: string, playerName: string): void {
+    this.claimedTokenId.set(tokenId);
+    this.tokens.update((list) =>
+      list.map((t) => {
+        if (t.id === tokenId) {
+          return { ...t, claimedByPlayer: playerName, availability: 'selected' };
+        }
+        if (t.availability === 'selected' && t.claimedByPlayer === playerName) {
+          return { ...t, availability: 'available' };
+        }
+        return t;
+      }),
+    );
+  }
+
+  confirmCharacterSelection(): void {
+    const claimedId = this.claimedTokenId();
+    if (!claimedId) return;
+    const playerName = this.currentPlayerName();
+    this.tokens.update((list) =>
+      list.map((t) => (t.id === claimedId ? { ...t, availability: 'in_use' } : t)),
+    );
+    const token = this.tokens().find((t) => t.id === claimedId);
+    const existingIdx = this.participants().findIndex((p) => p.tokenId === claimedId);
+    if (existingIdx >= 0) {
+      this.participants.update((list) =>
+        list.map((p, idx) => (idx === existingIdx ? { ...p, playerName } : p)),
+      );
+    } else if (token) {
+      this.participants.update((list) => [
+        ...list,
+        {
+          id: `part-${Date.now().toString(36)}`,
+          role: 'player',
+          playerName,
+          characterName: token.name,
+          tokenId: token.id,
+          isSpeaking: false,
+          isMuted: this.localMicMuted(),
+          isCameraOff: this.localCamOff(),
+          signalStrength: 3,
+          avatarColor: token.accentColor,
+        },
+      ]);
+    }
+  }
+
+  // ── Board Camera, Ping & Measurement ────────────────────────────────
+  setZoom(nextZoom: number): void {
+    this.zoom.set(Math.max(50, Math.min(200, Math.round(nextZoom))));
+  }
+
+  resetView(): void {
+    this.zoom.set(100);
+    this.panX.set(0);
+    this.panY.set(0);
+  }
+
+  centerOnToken(tokenId: string): void {
+    const token = this.tokens().find((t) => t.id === tokenId);
+    if (!token) return;
+    this.selectedTokenId.set(token.id);
+    const grid = this.gridConfig();
+    const centerX = (grid.columns - 1) / 2;
+    const centerY = (grid.rows - 1) / 2;
+    this.panX.set(Math.round((centerX - token.gridX) * 44));
+    this.panY.set(Math.round((centerY - token.gridY) * 44));
+  }
+
+  triggerPing(gridX: number, gridY: number, label?: string): void {
+    const id = `ping-${Date.now()}`;
+    this.activePing.set({
+      id,
+      gridX,
+      gridY,
+      color: this.currentUserRole() === 'dm' ? '#f59e0b' : '#10b981',
+      label,
+    });
+    setTimeout(() => {
+      if (this.activePing()?.id === id) {
+        this.activePing.set(null);
+      }
+    }, 2400);
+  }
+
+  setMeasurement(line: MeasurementLine | null): void {
+    this.activeMeasurement.set(line);
+  }
+
+  // ── Combat Tracker Actions ──────────────────────────────────────────
+  nextTurn(): void {
+    const count = this.combatTurnTokens().length;
+    if (count === 0) return;
+    const nextIdx = (this.activeTurnIndex() + 1) % count;
+    this.activeTurnIndex.set(nextIdx);
+    if (nextIdx === 0) {
+      this.combatRound.update((r) => r + 1);
+    }
+    this.turnElapsedSeconds.set(0);
+  }
+
+  incrementTurnTimer(): void {
+    this.turnElapsedSeconds.update((s) => s + 1);
+  }
+
+  toggleCombatTracker(): void {
+    this.combatTrackerVisible.update((v) => !v);
+  }
+
+  // ── Video & Audio Controls ──────────────────────────────────────────
+  toggleHideCameras(): void {
+    this.hideCameras.update((v) => !v);
+  }
+
+  toggleParticipantMute(participantId: string): void {
+    this.participants.update((list) =>
+      list.map((p) => (p.id === participantId ? { ...p, isMuted: !p.isMuted } : p)),
+    );
+  }
+
+  toggleParticipantCamera(participantId: string): void {
+    this.participants.update((list) =>
+      list.map((p) => (p.id === participantId ? { ...p, isCameraOff: !p.isCameraOff } : p)),
+    );
+  }
+
+  toggleLocalMic(): void {
+    this.localMicMuted.update((v) => !v);
+  }
+
+  toggleLocalCam(): void {
+    this.localCamOff.update((v) => !v);
+  }
+
+  // ── Dice Rolling ────────────────────────────────────────────────────
+  rollDice(options: {
+    dieType: DieType;
+    quantity: number;
+    modifier: number;
+    mode: RollMode;
+    secretDmOnly: boolean;
+  }): DiceRollRecord {
+    const sides = Number(options.dieType.slice(1));
+    const qty = Math.max(1, Math.min(20, options.quantity));
+    const rolls: number[] = [];
+
+    if (options.mode !== 'normal' && qty === 1) {
+      rolls.push(this.randomDie(sides), this.randomDie(sides));
+    } else {
+      for (let i = 0; i < qty; i++) {
+        rolls.push(this.randomDie(sides));
+      }
+    }
+
+    let keptRoll: number;
+    if (options.mode === 'advantage' && rolls.length === 2) {
+      keptRoll = Math.max(rolls[0], rolls[1]);
+    } else if (options.mode === 'disadvantage' && rolls.length === 2) {
+      keptRoll = Math.min(rolls[0], rolls[1]);
+    } else {
+      keptRoll = rolls.reduce((acc, n) => acc + n, 0);
+    }
+
+    const total = keptRoll + options.modifier;
+    const role = this.currentUserRole();
+    const record: DiceRollRecord = {
+      id: `roll-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      rollerName: role === 'dm' ? 'DM' : this.currentPlayerName(),
+      rollerRole: role,
+      dieType: options.dieType,
+      quantity: qty,
+      modifier: options.modifier,
+      mode: options.mode,
+      rolls,
+      keptRoll,
+      total,
+      secretDmOnly: options.secretDmOnly && role === 'dm',
+      timestamp: Date.now(),
+    };
+
+    this.diceHistory.update((history) => [record, ...history].slice(0, 40));
+    this.socket.emit('dice:roll', record);
+    return record;
+  }
+
+  // ── Notes ───────────────────────────────────────────────────────────
+  addNote(title: string, content: string, dmOnly: boolean): void {
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+    if (!cleanTitle || !cleanContent) return;
+
+    const role = this.currentUserRole();
+    const author = role === 'dm' ? `DM ${this.currentPlayerName()}` : this.currentPlayerName();
+    this.notes.update((list) => [
+      {
+        id: `note-${Date.now().toString(36)}`,
+        title: cleanTitle,
+        content: cleanContent,
+        author,
+        dmOnly: dmOnly && role === 'dm',
+        updatedAt: Date.now(),
+      },
+      ...list,
+    ]);
+  }
+
+  private randomDie(sides: number): number {
+    return Math.floor(Math.random() * sides) + 1;
+  }
+}

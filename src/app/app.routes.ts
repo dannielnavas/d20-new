@@ -1,26 +1,35 @@
-import { Routes } from "@angular/router";
+import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-	{
-		path: "",
-		loadComponent: () => import("./pages/landing/landing.component").then((m) => m.LandingComponent),
-	},
-	{
-		path: "login",
-		loadComponent: () => import("./pages/home/home.component").then((m) => m.HomeComponent),
-	},
-	{
-		path: "sessions",
-		loadComponent: () =>
-			import("./pages/sessions/sessions.component").then((m) => m.SessionsComponent),
-	},
-	{
-		path: "play/:roomId",
-		loadComponent: () =>
-			import("./pages/play-room/play-room.component").then((m) => m.PlayRoomComponent),
-	},
-	{
-		path: "**",
-		redirectTo: "",
-	},
+  {
+    path: 'dm/setup/:roomId',
+    loadComponent: () =>
+      import('./features/dm-setup/dm-setup.component').then((m) => m.DmSetupComponent),
+  },
+  {
+    path: 'join/:roomId',
+    loadComponent: () =>
+      import('./features/player-onboarding/join-room.component').then((m) => m.JoinRoomComponent),
+  },
+  {
+    path: 'join/:roomId/character-select',
+    loadComponent: () =>
+      import('./features/player-onboarding/character-select.component').then(
+        (m) => m.CharacterSelectComponent,
+      ),
+  },
+  {
+    path: 'table/:roomId',
+    loadComponent: () =>
+      import('./features/game-table/game-table.component').then((m) => m.GameTableComponent),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'table/06967b',
+  },
+  {
+    path: '**',
+    redirectTo: 'table/06967b',
+  },
 ];
