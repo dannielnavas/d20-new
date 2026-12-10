@@ -98,6 +98,21 @@ interface LayerOption {
 
         <button
           type="button"
+          (click)="toggleViewMode()"
+          title="Alternar vista 2D / 3D"
+          class="flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors"
+          [class.border-violet-500/50]="store.boardViewMode() === '3d'"
+          [class.bg-violet-500/15]="store.boardViewMode() === '3d'"
+          [class.text-violet-300]="store.boardViewMode() === '3d'"
+          [class.border-slate-800]="store.boardViewMode() !== '3d'"
+          [class.bg-slate-900/80]="store.boardViewMode() !== '3d'"
+          [class.text-slate-300]="store.boardViewMode() !== '3d'"
+        >
+          <span>{{ store.boardViewMode().toUpperCase() }}</span>
+        </button>
+
+        <button
+          type="button"
           (click)="store.resetView()"
           title="Centrar vista"
           aria-label="Centrar vista"
@@ -175,6 +190,10 @@ export class TableTopbarComponent {
 
   toggleRolePreview(): void {
     this.store.setUserRole(this.store.currentUserRole() === 'dm' ? 'player' : 'dm');
+  }
+
+  toggleViewMode(): void {
+    this.store.boardViewMode.set(this.store.boardViewMode() === '2d' ? '3d' : '2d');
   }
 
   async copyInvite(): Promise<void> {

@@ -11,30 +11,105 @@ import {
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { TokenAvatarComponent } from '../../shared/components/token-avatar/token-avatar.component';
 import { YoutubeMapPlayerComponent } from '../../shared/components/youtube-map-player/youtube-map-player.component';
-import { VttToken } from '../../types/vtt';
+import { MapFilterMode, VttToken } from '../../types/vtt';
 import { CombatTrackerComponent } from './combat-tracker.component';
 
 @Component({
   selector: 'app-battlemap-canvas',
   imports: [TokenAvatarComponent, YoutubeMapPlayerComponent, CombatTrackerComponent],
   template: `
-    <div class="relative flex-1 overflow-hidden bg-slate-950 select-none">
+    <div
+      (wheel)="onWheel($event)"
+      class="relative flex-1 overflow-hidden bg-slate-950 select-none"
+      [style.perspective]="store.boardViewMode() === '3d' ? '1100px' : 'none'"
+    >
+      <!-- Layer Contextual Sub-Toolbar -->
+      @if (store.activeLayer() === 'dibujo') {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl backdrop-blur"
+        >
+          <span class="text-slate-400">Dibujo:</span>
+          @for (c of drawColors; track c) {
+            <button
+              type="button"
+              (click)="store.drawColor.set(c)"
+              [attr.aria-label]="'Color ' + c"
+              class="h-4 w-4 rounded-full border transition-transform"
+              [style.background-color]="c"
+              [class.scale-125]="store.drawColor() === c"
+              [class.border-white]="store.drawColor() === c"
+              [class.border-slate-700]="store.drawColor() !== c"
+            ></button>
+          }
+          <button
+            type="button"
+            (click)="store.clearDrawings()"
+            class="ml-1 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+          >
+            Limpiar
+          </button>
+        </div>
+      } @else if (store.activeLayer() === 'filtros') {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1 text-xs shadow-xl backdrop-blur"
+        >
+          @for (f of filterOptions; track f.id) {
+            <button
+              type="button"
+              (click)="store.mapFilter.set(f.id)"
+              class="rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+              [class.bg-violet-600]="store.mapFilter() === f.id"
+              [class.text-white]="store.mapFilter() === f.id"
+              [class.text-slate-300]="store.mapFilter() !== f.id"
+            >
+              {{ f.label }}
+            </button>
+          }
+        </div>
+      } @else if (store.activeLayer() === 'medir') {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-emerald-300 shadow-xl backdrop-blur"
+        >
+          <span>Arrastra sobre el tablero para medir distancia</span>
+          <button
+            type="button"
+            (click)="store.setMeasurement(null)"
+            class="rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700"
+          >
+            Limpiar
+          </button>
+        </div>
+      } @else if (store.activeLayer() === 'dm' && store.currentUserRole() === 'dm') {
+        <div
+          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 shadow-xl backdrop-blur"
+        >
+          <span>Modo DM: clic para enviar Ping</span>
+          @if (store.selectedToken(); as sel) {
+            <button
+              type="button"
+              (click)="store.updateToken(sel.id, { hiddenFromPlayers: !sel.hiddenFromPlayers })"
+              class="rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700"
+            >
+              {{ sel.hiddenFromPlayers ? 'Mostrar ' + sel.name : 'Ocultar ' + sel.name }}
+            </button>
+          }
+        </div>
+      }
+
       <!-- Transformed Board Stage -->
       <div
         #boardStage
-        (click)="onStageClick($event)"
+        (pointerdown)="onStagePointerDown($event)"
         (pointermove)="onPointerMove($event)"
         (pointerup)="onPointerUp($event)"
         class="relative h-full w-full origin-center transition-transform duration-150"
-        [style.transform]="
-          'translate(' +
-          store.panX() +
-          'px, ' +
-          store.panY() +
-          'px) scale(' +
-          store.zoom() / 100 +
-          ')'
+        [class.cursor-crosshair]="
+          store.activeLayer() === 'medir' || store.activeLayer() === 'dibujo'
         "
+        [class.cursor-grab]="store.activeLayer() === 'mapa' && !isPanning()"
+        [class.cursor-grabbing]="isPanning()"
+        [style.filter]="mapCssFilter()"
+        [style.transform]="stageTransform()"
       >
         <!-- Background Map: Image OR YouTube -->
         @if (store.mapConfig().sourceType === 'youtube' && store.mapConfig().youtubeVideoId) {
@@ -82,6 +157,34 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           }
         </div>
 
+        <!-- Tactical Drawings Layer -->
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          class="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          @for (stroke of store.drawings(); track stroke.id) {
+            <polyline
+              [attr.points]="stroke.points"
+              fill="none"
+              [attr.stroke]="stroke.color"
+              stroke-width="0.45"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          }
+          @if (activeStrokePoints()) {
+            <polyline
+              [attr.points]="activeStrokePoints()"
+              fill="none"
+              [attr.stroke]="store.drawColor()"
+              stroke-width="0.45"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          }
+        </svg>
+
         <!-- Measurement Line SVG -->
         @if (store.activeMeasurement(); as m) {
           <svg
@@ -128,11 +231,16 @@ import { CombatTrackerComponent } from './combat-tracker.component';
             (pointerdown)="onTokenPointerDown($event, tok)"
             (click)="$event.stopPropagation(); store.selectedTokenId.set(tok.id)"
             class="group absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing"
+            [class.opacity-50]="tok.hiddenFromPlayers"
             [style.left.%]="cellCenterX(tok.gridX)"
             [style.top.%]="cellCenterY(tok.gridY)"
             [style.z-index]="isSelected ? 30 : 20"
+            [style.transform]="
+              store.boardViewMode() === '3d'
+                ? 'translate(-50%, -65%) rotateX(-24deg)'
+                : 'translate(-50%, -50%)'
+            "
           >
-            <!-- Base Ring & Standee Shadow -->
             <div
               class="relative flex flex-col items-center transition-transform duration-150"
               [class.scale-110]="isSelected"
@@ -201,12 +309,42 @@ export class BattlemapCanvasComponent {
   readonly store = inject(SessionStoreService);
   protected readonly Math = Math;
 
+  readonly drawColors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#a855f7'];
+  readonly filterOptions: { id: MapFilterMode; label: string }[] = [
+    { id: 'none', label: 'Normal' },
+    { id: 'night', label: 'Noche' },
+    { id: 'sepia', label: 'Pergamino' },
+    { id: 'arcane', label: 'Arcano' },
+  ];
+
   private readonly boardStage = viewChild<ElementRef<HTMLDivElement>>('boardStage');
   private readonly draggingToken = signal<VttToken | null>(null);
+  private readonly measuringFrom = signal<{ x: number; y: number } | null>(null);
+  readonly isPanning = signal(false);
+  readonly activeStrokePoints = signal('');
+  private lastPanClient: { x: number; y: number } | null = null;
 
   readonly gridCells = computed(() => {
     const g = this.store.gridConfig();
     return Array.from({ length: Math.min(500, g.columns * g.rows) }, (_, i) => i);
+  });
+
+  readonly mapCssFilter = computed(() => {
+    switch (this.store.mapFilter()) {
+      case 'night':
+        return 'brightness(0.55) contrast(1.15) saturate(0.75) hue-rotate(190deg)';
+      case 'sepia':
+        return 'sepia(0.65) contrast(1.05)';
+      case 'arcane':
+        return 'hue-rotate(250deg) saturate(1.25) brightness(0.85)';
+      default:
+        return 'none';
+    }
+  });
+
+  readonly stageTransform = computed(() => {
+    const base = `translate(${this.store.panX()}px, ${this.store.panY()}px) scale(${this.store.zoom() / 100})`;
+    return this.store.boardViewMode() === '3d' ? `${base} rotateX(28deg)` : base;
   });
 
   tokenPixelSize(tok: VttToken): number {
@@ -243,60 +381,128 @@ export class BattlemapCanvasComponent {
     return (this.cellCenterY(y1) + this.cellCenterY(y2)) / 2 - 4;
   }
 
+  onWheel(event: WheelEvent): void {
+    event.preventDefault();
+    const delta = event.deltaY < 0 ? 8 : -8;
+    this.store.setZoom(this.store.zoom() + delta);
+  }
+
   onTokenPointerDown(event: PointerEvent, token: VttToken): void {
     event.stopPropagation();
     this.store.selectedTokenId.set(token.id);
     this.draggingToken.set(token);
   }
 
+  onStagePointerDown(event: PointerEvent): void {
+    const layer = this.store.activeLayer();
+    if (layer === 'dibujo') {
+      const pt = this.pointerToPercent(event);
+      if (pt) {
+        this.activeStrokePoints.set(`${pt.x.toFixed(2)},${pt.y.toFixed(2)}`);
+      }
+      return;
+    }
+
+    if (layer === 'medir') {
+      const cell = this.pointerToGrid(event);
+      if (cell) {
+        this.measuringFrom.set(cell);
+        this.store.setMeasurement({
+          fromX: cell.x,
+          fromY: cell.y,
+          toX: cell.x,
+          toY: cell.y,
+          meters: 0,
+          feet: 0,
+        });
+      }
+      return;
+    }
+
+    if (layer === 'dm') {
+      const cell = this.pointerToGrid(event);
+      if (cell) {
+        this.store.triggerPing(cell.x, cell.y);
+      }
+      return;
+    }
+
+    if (layer === 'mapa') {
+      this.isPanning.set(true);
+      this.lastPanClient = { x: event.clientX, y: event.clientY };
+    }
+  }
+
   onPointerMove(event: PointerEvent): void {
     const tok = this.draggingToken();
-    if (!tok) return;
-    const cell = this.pointerToGrid(event);
-    if (!cell) return;
+    if (tok) {
+      const cell = this.pointerToGrid(event);
+      if (!cell) return;
+      const squares = Math.max(Math.abs(cell.x - tok.gridX), Math.abs(cell.y - tok.gridY));
+      const feet = squares * 5;
+      this.store.setMeasurement({
+        fromX: tok.gridX,
+        fromY: tok.gridY,
+        toX: cell.x,
+        toY: cell.y,
+        meters: Math.round(feet * 0.3 * 10) / 10,
+        feet,
+      });
+      return;
+    }
 
-    const dx = Math.abs(cell.x - tok.gridX);
-    const dy = Math.abs(cell.y - tok.gridY);
-    const squares = Math.max(dx, dy);
-    const feet = squares * 5;
-    const meters = Math.round(feet * 0.3 * 10) / 10;
+    if (this.activeStrokePoints()) {
+      const pt = this.pointerToPercent(event);
+      if (pt) {
+        this.activeStrokePoints.update((prev) => `${prev} ${pt.x.toFixed(2)},${pt.y.toFixed(2)}`);
+      }
+      return;
+    }
 
-    this.store.setMeasurement({
-      fromX: tok.gridX,
-      fromY: tok.gridY,
-      toX: cell.x,
-      toY: cell.y,
-      meters,
-      feet,
-    });
+    const from = this.measuringFrom();
+    if (from) {
+      const cell = this.pointerToGrid(event);
+      if (cell) {
+        const squares = Math.max(Math.abs(cell.x - from.x), Math.abs(cell.y - from.y));
+        const feet = squares * 5;
+        this.store.setMeasurement({
+          fromX: from.x,
+          fromY: from.y,
+          toX: cell.x,
+          toY: cell.y,
+          meters: Math.round(feet * 0.3 * 10) / 10,
+          feet,
+        });
+      }
+      return;
+    }
+
+    if (this.isPanning() && this.lastPanClient) {
+      const dx = event.clientX - this.lastPanClient.x;
+      const dy = event.clientY - this.lastPanClient.y;
+      this.lastPanClient = { x: event.clientX, y: event.clientY };
+      this.store.panBy(dx, dy);
+    }
   }
 
   onPointerUp(event: PointerEvent): void {
     const tok = this.draggingToken();
-    if (!tok) return;
-    const cell = this.pointerToGrid(event);
-    if (cell) {
-      this.store.moveToken(tok.id, cell.x, cell.y);
+    if (tok) {
+      const cell = this.pointerToGrid(event);
+      if (cell) {
+        this.store.moveToken(tok.id, cell.x, cell.y);
+      }
+      this.draggingToken.set(null);
     }
-    this.draggingToken.set(null);
-  }
 
-  onStageClick(event: MouseEvent): void {
-    if (this.store.activeLayer() !== 'medir') return;
-    const cell = this.pointerToGrid(event);
-    const selected = this.store.selectedToken();
-    if (!cell || !selected) return;
+    if (this.activeStrokePoints()) {
+      this.store.addDrawingStroke(this.activeStrokePoints());
+      this.activeStrokePoints.set('');
+    }
 
-    const squares = Math.max(Math.abs(cell.x - selected.gridX), Math.abs(cell.y - selected.gridY));
-    const feet = squares * 5;
-    this.store.setMeasurement({
-      fromX: selected.gridX,
-      fromY: selected.gridY,
-      toX: cell.x,
-      toY: cell.y,
-      meters: Math.round(feet * 0.3 * 10) / 10,
-      feet,
-    });
+    this.measuringFrom.set(null);
+    this.isPanning.set(false);
+    this.lastPanClient = null;
   }
 
   private pointerToGrid(event: MouseEvent | PointerEvent): { x: number; y: number } | null {
@@ -309,6 +515,16 @@ export class BattlemapCanvasComponent {
     return {
       x: Math.max(0, Math.min(g.columns - 1, Math.floor(relX * g.columns))),
       y: Math.max(0, Math.min(g.rows - 1, Math.floor(relY * g.rows))),
+    };
+  }
+
+  private pointerToPercent(event: PointerEvent): { x: number; y: number } | null {
+    const el = this.boardStage()?.nativeElement;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100)),
     };
   }
 }

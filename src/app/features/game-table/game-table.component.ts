@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { BattlemapCanvasComponent } from './battlemap-canvas.component';
+import { Dice3dOverlayComponent } from './dice-3d-overlay.component';
 import { DiceDrawerComponent } from './dice-drawer.component';
 import { EntitiesSidebarComponent } from './entities-sidebar.component';
 import { TableTopbarComponent } from './table-topbar.component';
@@ -17,6 +18,7 @@ import { VideoStripComponent } from './video-strip.component';
     EntitiesSidebarComponent,
     BattlemapCanvasComponent,
     DiceDrawerComponent,
+    Dice3dOverlayComponent,
   ],
   template: `
     <div class="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -28,6 +30,8 @@ import { VideoStripComponent } from './video-strip.component';
         <app-battlemap-canvas class="flex min-w-0 flex-1" />
         <app-dice-drawer />
       </main>
+
+      <app-dice-3d-overlay />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

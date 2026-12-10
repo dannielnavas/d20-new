@@ -10,6 +10,17 @@ export type GridType = 'square' | 'hex';
 
 export type LayerMode = 'mapa' | 'tokens' | 'dm' | 'medir' | 'dibujo' | 'filtros';
 
+export type MapFilterMode = 'none' | 'night' | 'sepia' | 'arcane';
+
+export type BoardViewMode = '2d' | '3d';
+
+export interface DrawStroke {
+  id: string;
+  color: string;
+  /** SVG polyline points in 0..100 percentage coordinates */
+  points: string;
+}
+
 export type DieType = 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'd100';
 
 export type RollMode = 'disadvantage' | 'normal' | 'advantage';

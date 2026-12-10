@@ -2,11 +2,14 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
 import { SocketService } from '../../services/socket.service';
 import {
+  BoardViewMode,
   DiceRollRecord,
   DieType,
+  DrawStroke,
   GridConfig,
   LayerMode,
   MapConfig,
+  MapFilterMode,
   MeasurementLine,
   PingMarker,
   RollMode,
@@ -333,6 +336,8 @@ export class SessionStoreService {
   readonly claimedTokenId = signal<string | null>(null);
   readonly isConnected = signal<boolean>(true);
   readonly localMediaGranted = signal<boolean>(false);
+  readonly localStream = signal<MediaStream | null>(null);
+  readonly mediaError = signal<string | null>(null);
 
   // ── Map & Grid Configuration ────────────────────────────────────────
   readonly mapConfig = signal<MapConfig>({
@@ -363,10 +368,15 @@ export class SessionStoreService {
   readonly tokens = signal<VttToken[]>(INITIAL_TOKENS);
   readonly selectedTokenId = signal<string | null>('tok-aelar');
   readonly activeLayer = signal<LayerMode>('mapa');
+  readonly boardViewMode = signal<BoardViewMode>('2d');
+  readonly mapFilter = signal<MapFilterMode>('none');
+  readonly drawings = signal<DrawStroke[]>([]);
+  readonly drawColor = signal<string>('#f59e0b');
   readonly zoom = signal<number>(100);
   readonly panX = signal<number>(0);
   readonly panY = signal<number>(0);
   readonly activePing = signal<PingMarker | null>(null);
+  readonly activeRollOverlay = signal<DiceRollRecord | null>(null);
   readonly activeMeasurement = signal<MeasurementLine | null>({
     fromX: 6,
     fromY: 3,
@@ -582,6 +592,23 @@ export class SessionStoreService {
     this.panY.set(0);
   }
 
+  panBy(dx: number, dy: number): void {
+    this.panX.update((x) => x + dx);
+    this.panY.update((y) => y + dy);
+  }
+
+  addDrawingStroke(points: string): void {
+    if (!points.trim()) return;
+    this.drawings.update((list) => [
+      ...list,
+      { id: `draw-${Date.now().toString(36)}`, color: this.drawColor(), points },
+    ]);
+  }
+
+  clearDrawings(): void {
+    this.drawings.set([]);
+  }
+
   centerOnToken(tokenId: string): void {
     const token = this.tokens().find((t) => t.id === tokenId);
     if (!token) return;
@@ -650,12 +677,66 @@ export class SessionStoreService {
     );
   }
 
+  async ensureLocalMedia(): Promise<MediaStream | null> {
+    const existing = this.localStream();
+    if (existing && existing.active) {
+      return existing;
+    }
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.mediaError.set('El navegador no soporta cámara/micrófono.');
+      return null;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      stream.getAudioTracks().forEach((t) => {
+        t.enabled = !this.localMicMuted();
+      });
+      stream.getVideoTracks().forEach((t) => {
+        t.enabled = !this.localCamOff();
+      });
+      this.localStream.set(stream);
+      this.localMediaGranted.set(true);
+      this.mediaError.set(null);
+      return stream;
+    } catch {
+      this.mediaError.set('Permiso de cámara/micrófono denegado o sin dispositivo.');
+      return null;
+    }
+  }
+
+  stopLocalMedia(): void {
+    const stream = this.localStream();
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      this.localStream.set(null);
+    }
+  }
+
   toggleLocalMic(): void {
-    this.localMicMuted.update((v) => !v);
+    const nextMuted = !this.localMicMuted();
+    this.localMicMuted.set(nextMuted);
+    this.localStream()
+      ?.getAudioTracks()
+      .forEach((t) => {
+        t.enabled = !nextMuted;
+      });
   }
 
   toggleLocalCam(): void {
-    this.localCamOff.update((v) => !v);
+    const nextOff = !this.localCamOff();
+    this.localCamOff.set(nextOff);
+    const stream = this.localStream();
+    if (!stream && !nextOff) {
+      void this.ensureLocalMedia();
+      return;
+    }
+    stream?.getVideoTracks().forEach((t) => {
+      t.enabled = !nextOff;
+    });
+  }
+
+  dismissRollOverlay(): void {
+    this.activeRollOverlay.set(null);
   }
 
   // ── Dice Rolling ────────────────────────────────────────────────────
@@ -705,6 +786,7 @@ export class SessionStoreService {
     };
 
     this.diceHistory.update((history) => [record, ...history].slice(0, 40));
+    this.activeRollOverlay.set(record);
     this.socket.emit('dice:roll', record);
     return record;
   }

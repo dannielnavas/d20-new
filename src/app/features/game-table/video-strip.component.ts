@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
+import { PeerService } from '../../services/peer.service';
+import { VideoParticipant } from '../../types/vtt';
 
 @Component({
   selector: 'app-video-strip',
@@ -26,6 +28,11 @@ import { SessionStoreService } from '../../core/services/session-store.service';
       >
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           @for (p of store.participants(); track p.id; let isLast = $last) {
+            @let stream = streamFor(p);
+            @let isLocal = isLocalParticipant(p);
+            @let camOff = isLocal ? store.localCamOff() : p.isCameraOff;
+            @let micOff = isLocal ? store.localMicMuted() : p.isMuted;
+
             <div
               class="relative h-24 overflow-hidden rounded-lg border bg-slate-900 transition-colors"
               [class.border-emerald-500]="p.isSpeaking"
@@ -33,31 +40,42 @@ import { SessionStoreService } from '../../core/services/session-store.service';
               [class.ring-emerald-500/40]="p.isSpeaking"
               [class.border-slate-800]="!p.isSpeaking"
             >
-              <!-- Subtle Studio Portrait / Camera Placeholder -->
-              <div
-                class="flex h-full w-full items-center justify-center"
-                [style.background]="
-                  'radial-gradient(circle at 50% 35%, ' + p.avatarColor + '2e 0%, #0f172a 75%)'
-                "
-              >
-                @if (p.isCameraOff) {
+              <!-- Live Video Feed when stream is available -->
+              @if (stream && !camOff) {
+                <video
+                  autoplay
+                  playsinline
+                  [muted]="isLocal"
+                  [srcObject]="stream"
+                  class="h-full w-full object-cover"
+                  [class.-scale-x-100]="isLocal"
+                ></video>
+              } @else {
+                <!-- Fallback Avatar / Enable Camera Prompt -->
+                <div
+                  class="flex h-full w-full flex-col items-center justify-center gap-1"
+                  [style.background]="
+                    'radial-gradient(circle at 50% 35%, ' + p.avatarColor + '2e 0%, #0f172a 75%)'
+                  "
+                >
                   <div
-                    class="flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-300"
+                    class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-bold text-slate-100 shadow"
+                    [style.border-color]="p.avatarColor"
+                    [style.background-color]="'#1e293b'"
                   >
                     {{ p.playerName.slice(0, 2).toUpperCase() }}
                   </div>
-                } @else {
-                  <div class="flex flex-col items-center">
-                    <div
-                      class="flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm font-bold text-slate-100 shadow"
-                      [style.border-color]="p.avatarColor"
-                      [style.background-color]="'#1e293b'"
+                  @if (isLocal && !camOff) {
+                    <button
+                      type="button"
+                      (click)="enableLocalCamera()"
+                      class="rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-slate-800"
                     >
-                      {{ p.playerName.slice(0, 2).toUpperCase() }}
-                    </div>
-                  </div>
-                }
-              </div>
+                      Activar cámara
+                    </button>
+                  }
+                </div>
+              }
 
               <!-- Top-left Role / Speaking Indicator -->
               @if (p.role === 'dm') {
@@ -103,24 +121,24 @@ import { SessionStoreService } from '../../core/services/session-store.service';
                 <div class="flex items-center gap-1">
                   <button
                     type="button"
-                    (click)="store.toggleParticipantMute(p.id)"
+                    (click)="onToggleMic(p)"
                     [attr.aria-label]="'Silenciar a ' + p.playerName"
                     class="rounded p-0.5 text-slate-300 hover:bg-slate-800"
-                    [class.text-rose-400]="p.isMuted"
+                    [class.text-rose-400]="micOff"
                   >
                     <span class="material-symbols-outlined text-[13px]">
-                      {{ p.isMuted ? 'mic_off' : 'mic' }}
+                      {{ micOff ? 'mic_off' : 'mic' }}
                     </span>
                   </button>
                   <button
                     type="button"
-                    (click)="store.toggleParticipantCamera(p.id)"
+                    (click)="onToggleCam(p)"
                     [attr.aria-label]="'Cámara de ' + p.playerName"
                     class="rounded p-0.5 text-slate-300 hover:bg-slate-800"
-                    [class.text-rose-400]="p.isCameraOff"
+                    [class.text-rose-400]="camOff"
                   >
                     <span class="material-symbols-outlined text-[13px]">
-                      {{ p.isCameraOff ? 'videocam_off' : 'videocam' }}
+                      {{ camOff ? 'videocam_off' : 'videocam' }}
                     </span>
                   </button>
                 </div>
@@ -135,4 +153,56 @@ import { SessionStoreService } from '../../core/services/session-store.service';
 })
 export class VideoStripComponent {
   readonly store = inject(SessionStoreService);
+  private readonly peerService = inject(PeerService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly localParticipantId = computed(() => {
+    const role = this.store.currentUserRole();
+    if (role === 'dm') return 'part-dm';
+    const claimed = this.store.claimedTokenId();
+    const match = this.store.participants().find((p) => p.tokenId === claimed);
+    return match?.id ?? 'part-aelar';
+  });
+
+  constructor() {
+    void this.store.ensureLocalMedia();
+    this.destroyRef.onDestroy(() => {
+      this.store.stopLocalMedia();
+    });
+  }
+
+  isLocalParticipant(p: VideoParticipant): boolean {
+    return p.id === this.localParticipantId();
+  }
+
+  streamFor(p: VideoParticipant): MediaStream | null {
+    if (this.isLocalParticipant(p)) {
+      return this.store.localStream() ?? this.peerService.localStream();
+    }
+    return this.peerService.remoteStreams().get(p.id) ?? null;
+  }
+
+  enableLocalCamera(): void {
+    if (this.store.localCamOff()) {
+      this.store.toggleLocalCam();
+    } else {
+      void this.store.ensureLocalMedia();
+    }
+  }
+
+  onToggleMic(p: VideoParticipant): void {
+    if (this.isLocalParticipant(p)) {
+      this.store.toggleLocalMic();
+    } else {
+      this.store.toggleParticipantMute(p.id);
+    }
+  }
+
+  onToggleCam(p: VideoParticipant): void {
+    if (this.isLocalParticipant(p)) {
+      this.store.toggleLocalCam();
+    } else {
+      this.store.toggleParticipantCamera(p.id);
+    }
+  }
 }
