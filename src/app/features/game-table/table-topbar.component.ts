@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
@@ -193,14 +193,15 @@ interface LayerOption {
           </button>
         </div>
 
-        <a
-          [routerLink]="['/dm/setup', store.roomConfig().roomId]"
-          title="Configuración de sala"
-          aria-label="Configuración de sala"
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-slate-700 hover:text-white"
+        <button
+          type="button"
+          (click)="openSettings.emit('mapa')"
+          title="Configuración de mapa y sala"
+          aria-label="Configuración de mapa y sala"
+          class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:border-amber-500/50 hover:text-amber-300"
         >
           <span class="material-symbols-outlined text-[16px]">settings</span>
-        </a>
+        </button>
 
         <button
           type="button"
@@ -218,6 +219,7 @@ interface LayerOption {
 export class TableTopbarComponent {
   readonly store = inject(SessionStoreService);
   readonly copied = signal(false);
+  readonly openSettings = output<'mapa' | 'grid' | 'crear'>();
 
   readonly layers: LayerOption[] = [
     { id: 'mapa', label: 'Mapa', icon: 'map' },

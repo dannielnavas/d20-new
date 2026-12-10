@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
@@ -81,6 +81,16 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
         <div class="flex-1 space-y-2.5 overflow-y-auto p-2.5">
           @switch (activeTab()) {
             @case ('personajes') {
+              @if (store.currentUserRole() === 'dm') {
+                <button
+                  type="button"
+                  (click)="openCreateCharacter.emit()"
+                  class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-500/40 bg-emerald-500/10 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                >
+                  <span class="material-symbols-outlined text-[15px]">person_add</span>
+                  <span>Crear personaje / NPC</span>
+                </button>
+              }
               @for (char of store.visibleTokens(); track char.id) {
                 <article
                   class="rounded-xl border bg-slate-900/75 p-2.5 transition-colors"
@@ -152,41 +162,45 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                     </div>
                   }
 
-                  <!-- Actions -->
+                  <!-- Actions (Icon-only with tooltips) -->
                   <div class="mt-2.5 grid grid-cols-4 gap-1 border-t border-slate-800/80 pt-2">
                     <button
                       type="button"
                       (click)="store.startPlacingToken(char.id)"
-                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-emerald-300 hover:bg-slate-800"
+                      title="Colocar en el mapa"
+                      aria-label="Colocar en el mapa"
+                      class="flex h-7 items-center justify-center rounded-md text-emerald-300 transition-colors hover:bg-slate-800"
                     >
-                      <span class="material-symbols-outlined text-[12px]">add_location_alt</span>
-                      Colocar
+                      <span class="material-symbols-outlined text-[16px]">add_location_alt</span>
                     </button>
                     <button
                       type="button"
                       (click)="store.centerOnToken(char.id)"
-                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      title="Centrar vista"
+                      aria-label="Centrar vista"
+                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[12px]">my_location</span>
-                      Centrar
+                      <span class="material-symbols-outlined text-[16px]">my_location</span>
                     </button>
                     <button
                       type="button"
                       (click)="pingToken(char)"
-                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      title="Enviar ping"
+                      aria-label="Enviar ping"
+                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[12px]"
+                      <span class="material-symbols-outlined text-[16px]"
                         >notifications_active</span
                       >
-                      Ping
                     </button>
                     <button
                       type="button"
                       (click)="sheetToken.set(char)"
-                      class="flex items-center justify-center gap-0.5 rounded-md py-1 text-[10px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                      title="Ver ficha"
+                      aria-label="Ver ficha"
+                      class="flex h-7 items-center justify-center rounded-md text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
                     >
-                      <span class="material-symbols-outlined text-[12px]">description</span>
-                      Ficha
+                      <span class="material-symbols-outlined text-[16px]">description</span>
                     </button>
                   </div>
                 </article>
@@ -370,6 +384,24 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                 </button>
               </div>
             </div>
+
+            <div class="mt-3">
+              <label class="mb-1 block text-xs text-slate-300">Ficha / Notas del personaje</label>
+              <textarea
+                rows="3"
+                [ngModel]="tok.sheetNotes ?? ''"
+                (ngModelChange)="updateSheetNotes(tok, $event)"
+                placeholder="Ataques, rasgos, conjuros o notas..."
+                class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500"
+              ></textarea>
+            </div>
+          } @else if (tok.sheetNotes) {
+            <div class="mt-4 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+              <div class="mb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                Ficha / Rasgos
+              </div>
+              <p class="whitespace-pre-wrap text-xs text-slate-200">{{ tok.sheetNotes }}</p>
+            </div>
           }
         </div>
       </div>
@@ -384,6 +416,7 @@ export class EntitiesSidebarComponent {
   readonly collapsed = signal(false);
   readonly activeTab = signal<SidebarTab>('personajes');
   readonly sheetToken = signal<VttToken | null>(null);
+  readonly openCreateCharacter = output<void>();
 
   readonly noteTitle = signal('');
   readonly noteContent = signal('');
@@ -397,6 +430,11 @@ export class EntitiesSidebarComponent {
     const nextHp = Math.max(0, Math.min(token.maxHp, token.hp + delta));
     this.store.updateToken(token.id, { hp: nextHp });
     this.sheetToken.update((curr) => (curr ? { ...curr, hp: nextHp } : null));
+  }
+
+  updateSheetNotes(token: VttToken, notes: string): void {
+    this.store.updateToken(token.id, { sheetNotes: notes });
+    this.sheetToken.update((curr) => (curr ? { ...curr, sheetNotes: notes } : null));
   }
 
   saveNote(): void {

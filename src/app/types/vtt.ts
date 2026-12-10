@@ -93,6 +93,7 @@ export interface VttToken {
   claimedByPlayer?: string;
   availability: CharacterAvailability;
   hiddenFromPlayers?: boolean;
+  sheetNotes?: string;
 }
 
 export interface ScreenReaction {
