@@ -63,7 +63,7 @@ import { VideoParticipant } from '../../types/vtt';
             @let speaking = isSpeaking(p);
 
             <div
-              class="relative h-32 w-40 shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-all"
+              class="relative h-28 w-[224px] shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-all"
               [class.border-emerald-400]="speaking"
               [class.shadow-[0_0_16px_rgba(16,185,129,0.35)]]="speaking"
               [class.border-slate-800/90]="!speaking"
@@ -124,9 +124,9 @@ import { VideoParticipant } from '../../types/vtt';
                 </span>
               }
 
-              <!-- Bottom Semi-Transparent Container -->
+              <!-- Bottom Semi-Transparent Slim Bar -->
               <div
-                class="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/10 bg-black/65 px-2 py-1.5 backdrop-blur-sm"
+                class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/60 px-2 py-1 backdrop-blur-[2px]"
               >
                 <div class="flex min-w-0 items-center gap-1.5 text-[11px]">
                   <span
