@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { ImageUploadService } from '../../services/image-upload.service';
 import { YoutubeMapPlayerComponent } from '../../shared/components/youtube-map-player/youtube-map-player.component';
+import { RaceCategory, TOKEN_CATALOG, TokenCatalogEntry } from '../../shared/data/token-catalog';
 import { extractYoutubeVideoId } from '../../shared/utils/youtube.util';
 import { GridType, MapSourceType, MiniatureModel, TokenBaseSize } from '../../types/vtt';
 
@@ -403,33 +404,60 @@ type SettingsTab = 'mapa' | 'grid' | 'crear';
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
-                    <label class="mb-1 block text-xs text-slate-300">Modelo 3D</label>
-                    <select
-                      [(ngModel)]="charModel"
-                      class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"
-                    >
-                      <option value="rogue-elf">Elfo Pícaro 3D</option>
-                      <option value="paladin-dwarf">Enano Paladín 3D</option>
-                      <option value="sorcerer-human">Hechicera 3D</option>
-                      <option value="cleric-human">Clérigo 3D</option>
-                      <option value="goblin-scout">Trasgo 3D</option>
-                      <option value="warrior-orc">Orco Guerrero 3D</option>
-                      <option value="dragon-wyrmling">Dragón 3D</option>
-                    </select>
+                <!-- Visual Race & Miniature Selector -->
+                <div>
+                  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-300">Raza y Miniatura 3D</span>
+                    <div class="flex flex-wrap gap-1">
+                      @for (cat of raceCategories; track cat.id) {
+                        <button
+                          type="button"
+                          (click)="selectedRaceCategory.set(cat.id)"
+                          class="rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors"
+                          [class.bg-amber-500/20]="selectedRaceCategory() === cat.id"
+                          [class.text-amber-300]="selectedRaceCategory() === cat.id"
+                          [class.text-slate-400]="selectedRaceCategory() !== cat.id"
+                        >
+                          {{ cat.label }}
+                        </button>
+                      }
+                    </div>
                   </div>
-                  <div>
-                    <label class="mb-1 block text-xs text-slate-300">Base</label>
-                    <select
-                      [(ngModel)]="charSize"
-                      class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"
-                    >
-                      <option value="1x1">1x1</option>
-                      <option value="2x2">2x2</option>
-                      <option value="3x3">3x3</option>
-                    </select>
+
+                  <div class="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+                    @for (item of filteredCatalog(); track item.model) {
+                      <button
+                        type="button"
+                        (click)="pickCatalogModel(item)"
+                        class="flex flex-col items-center rounded-lg border p-2 text-center transition-all"
+                        [class.border-emerald-500]="charModel() === item.model"
+                        [class.bg-emerald-500/10]="charModel() === item.model"
+                        [class.border-slate-800]="charModel() !== item.model"
+                        [class.bg-slate-950/70]="charModel() !== item.model"
+                      >
+                        <img
+                          [src]="item.spriteUrl"
+                          [alt]="item.label"
+                          class="h-12 w-12 object-contain"
+                        />
+                        <span class="mt-1 line-clamp-1 text-[10px] font-medium text-slate-200">
+                          {{ item.label }}
+                        </span>
+                      </button>
+                    }
                   </div>
+                </div>
+
+                <div>
+                  <label class="mb-1 block text-xs text-slate-300">Base</label>
+                  <select
+                    [(ngModel)]="charSize"
+                    class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"
+                  >
+                    <option value="1x1">1x1</option>
+                    <option value="2x2">2x2</option>
+                    <option value="3x3">3x3</option>
+                  </select>
                 </div>
 
                 <div>
@@ -500,6 +528,29 @@ export class TableSettingsModalComponent {
   readonly charModel = signal<MiniatureModel>('rogue-elf');
   readonly charSize = signal<TokenBaseSize>('1x1');
   readonly charSheetNotes = signal('');
+  readonly selectedRaceCategory = signal<RaceCategory>('todos');
+
+  readonly raceCategories: { id: RaceCategory; label: string }[] = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'elfos', label: 'Elfos' },
+    { id: 'enanos', label: 'Enanos' },
+    { id: 'humanos', label: 'Humanos' },
+    { id: 'goblins', label: 'Goblins' },
+    { id: 'otras', label: 'Otras' },
+  ];
+
+  filteredCatalog(): TokenCatalogEntry[] {
+    const cat = this.selectedRaceCategory();
+    return cat === 'todos' ? TOKEN_CATALOG : TOKEN_CATALOG.filter((i) => i.category === cat);
+  }
+
+  pickCatalogModel(item: TokenCatalogEntry): void {
+    this.charModel.set(item.model);
+    this.charClass.set(item.defaultRoleClass);
+    this.charHp.set(item.defaultHp);
+    this.charAc.set(item.defaultAc);
+    this.charInit.set(item.defaultInit);
+  }
 
   setSourceType(sourceType: MapSourceType): void {
     this.store.updateMapConfig({ sourceType });

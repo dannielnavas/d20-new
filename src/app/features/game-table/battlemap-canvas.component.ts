@@ -307,21 +307,15 @@ import { CombatTrackerComponent } from './combat-tracker.component';
               class="relative flex flex-col items-center transition-transform duration-150"
               [class.scale-110]="isSelected"
             >
-              <div
-                class="rounded-full p-1 shadow-[0_10px_20px_rgba(0,0,0,0.75)] transition-all"
-                [style.transform]="'rotate(' + (tok.rotation ?? 0) + 'deg)'"
-                [style.box-shadow]="
-                  isSelected
-                    ? '0 0 0 2px ' + tok.accentColor + ', 0 0 18px ' + tok.accentColor + '99'
-                    : '0 8px 16px rgba(0,0,0,0.75)'
-                "
-              >
+              <div class="relative flex items-center justify-center transition-all">
                 <app-token-avatar
+                  variant="standee"
                   [name]="tok.name"
                   [model]="tok.model3d"
                   [accentColor]="tok.accentColor"
                   [bgColor]="tok.avatarBg"
                   [size]="tokenPixelSize(tok)"
+                  [facingDeg]="tok.rotation ?? 0"
                 />
               </div>
 

@@ -34,7 +34,9 @@ export type MiniatureModel =
   | 'cleric-human'
   | 'goblin-scout'
   | 'dragon-wyrmling'
-  | 'warrior-orc';
+  | 'warrior-orc'
+  | 'tiefling-warlock'
+  | 'dragonborn-paladin';
 
 export type CharacterAvailability = 'available' | 'selected' | 'in_use';
 

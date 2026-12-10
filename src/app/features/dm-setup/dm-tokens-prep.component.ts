@@ -93,10 +93,12 @@ import { MiniatureModel, TokenBaseSize } from '../../types/vtt';
                 >
                   <option value="rogue-elf">Elfo Pícaro 3D</option>
                   <option value="paladin-dwarf">Enano Paladín 3D</option>
-                  <option value="sorcerer-human">Hechicera 3D</option>
-                  <option value="cleric-human">Clérigo 3D</option>
-                  <option value="goblin-scout">Trasgo 3D</option>
+                  <option value="sorcerer-human">Humana Hechicera 3D</option>
+                  <option value="cleric-human">Humano Clérigo 3D</option>
+                  <option value="goblin-scout">Goblin 3D</option>
                   <option value="warrior-orc">Orco Guerrero 3D</option>
+                  <option value="tiefling-warlock">Tiefling Brujo 3D</option>
+                  <option value="dragonborn-paladin">Dracónido Paladín 3D</option>
                   <option value="dragon-wyrmling">Dragón 3D</option>
                 </select>
 
@@ -186,13 +188,15 @@ import { MiniatureModel, TokenBaseSize } from '../../types/vtt';
               [(ngModel)]="newModel"
               class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100"
             >
-              <option value="goblin-scout">Trasgo 3D</option>
+              <option value="goblin-scout">Goblin 3D</option>
               <option value="warrior-orc">Orco Guerrero 3D</option>
+              <option value="tiefling-warlock">Tiefling Brujo 3D</option>
+              <option value="dragonborn-paladin">Dracónido Paladín 3D</option>
               <option value="dragon-wyrmling">Dragón 3D</option>
               <option value="rogue-elf">Elfo Pícaro 3D</option>
               <option value="paladin-dwarf">Enano Paladín 3D</option>
-              <option value="sorcerer-human">Hechicera 3D</option>
-              <option value="cleric-human">Clérigo 3D</option>
+              <option value="sorcerer-human">Humana Hechicera 3D</option>
+              <option value="cleric-human">Humano Clérigo 3D</option>
             </select>
           </div>
 
