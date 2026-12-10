@@ -33,8 +33,29 @@ import { VideoParticipant } from '../../types/vtt';
         aria-label="Videollamada de la mesa"
         class="relative shrink-0 border-b border-slate-800/80 bg-slate-950 px-3 py-2"
       >
-        <div class="flex flex-wrap items-center gap-2.5">
-          @for (p of store.participants(); track p.id; let isLast = $last) {
+        <!-- Top-right Strip Controls (Ocultar cámaras + Dispositivos) -->
+        <div class="absolute top-3.5 right-4.5 z-20 flex items-center gap-1.5">
+          <button
+            type="button"
+            (click)="devicesOpen.set(!devicesOpen())"
+            title="Configurar cámara y micrófono"
+            aria-label="Configurar cámara y micrófono"
+            class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-700/70 bg-slate-950/80 text-slate-200 backdrop-blur transition-colors hover:border-slate-500"
+          >
+            <span class="material-symbols-outlined text-[13px]">tune</span>
+          </button>
+          <button
+            type="button"
+            (click)="store.toggleHideCameras()"
+            class="flex items-center gap-1.5 rounded-md border border-slate-700/70 bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-slate-100 backdrop-blur transition-colors hover:border-slate-500"
+          >
+            <span class="material-symbols-outlined text-[13px]">visibility_off</span>
+            <span>Ocultar cámaras</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          @for (p of store.participants(); track p.id) {
             @let stream = streamFor(p);
             @let isLocal = isLocalParticipant(p);
             @let camOff = isLocal ? store.localCamOff() : p.isCameraOff;
@@ -42,11 +63,10 @@ import { VideoParticipant } from '../../types/vtt';
             @let speaking = isSpeaking(p);
 
             <div
-              class="relative h-24 w-52 shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-colors"
-              [class.border-emerald-500]="speaking"
-              [class.ring-1]="speaking"
-              [class.ring-emerald-500/40]="speaking"
-              [class.border-slate-800]="!speaking"
+              class="relative h-28 overflow-hidden rounded-lg border bg-slate-900 transition-all"
+              [class.border-emerald-400]="speaking"
+              [class.shadow-[0_0_16px_rgba(16,185,129,0.35)]]="speaking"
+              [class.border-slate-800/90]="!speaking"
             >
               <!-- Live Video Feed when stream is available -->
               @if (stream && !camOff) {
@@ -59,15 +79,14 @@ import { VideoParticipant } from '../../types/vtt';
                   [class.-scale-x-100]="isLocal"
                 ></video>
               } @else {
-                <!-- Fallback Avatar / Enable Camera Prompt -->
                 <div
-                  class="flex h-full w-full flex-col items-center justify-center gap-1"
+                  class="flex h-full w-full flex-col items-center justify-center gap-1.5"
                   [style.background]="
-                    'radial-gradient(circle at 50% 35%, ' + p.avatarColor + '2e 0%, #0f172a 75%)'
+                    'radial-gradient(circle at 50% 35%, ' + p.avatarColor + '26 0%, #0f172a 75%)'
                   "
                 >
                   <div
-                    class="flex h-10 w-10 items-center justify-center rounded-full border-2 text-xs font-bold text-slate-100 shadow"
+                    class="flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-bold text-slate-100 shadow"
                     [style.border-color]="p.avatarColor"
                     [style.background-color]="'#1e293b'"
                   >
@@ -77,7 +96,7 @@ import { VideoParticipant } from '../../types/vtt';
                     <button
                       type="button"
                       (click)="enableLocalCamera()"
-                      class="rounded bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-slate-800"
+                      class="rounded bg-slate-950/85 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-slate-800"
                     >
                       Activar cámara
                     </button>
@@ -85,66 +104,52 @@ import { VideoParticipant } from '../../types/vtt';
                 </div>
               }
 
-              <!-- Top-left Role / Speaking Indicator -->
+              <!-- Top-left DM Badge or Active Speaker Waveform -->
               @if (p.role === 'dm') {
                 <span
-                  class="absolute top-1.5 left-1.5 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950"
+                  class="absolute top-2 left-2 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-slate-950 shadow"
                 >
                   DM
                 </span>
               } @else if (speaking) {
                 <span
-                  class="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded bg-emerald-500/20 text-emerald-400"
+                  class="absolute top-2 left-2 flex items-center gap-0.5 rounded bg-slate-950/60 px-1.5 py-1 text-emerald-400 backdrop-blur-sm"
+                  aria-label="Hablando"
                 >
-                  <span class="material-symbols-outlined text-[14px]">graphic_eq</span>
+                  <span class="h-1.5 w-0.5 rounded-full bg-emerald-400"></span>
+                  <span class="h-3 w-0.5 rounded-full bg-emerald-400"></span>
+                  <span class="h-2 w-0.5 rounded-full bg-emerald-400"></span>
+                  <span class="h-3.5 w-0.5 rounded-full bg-emerald-400"></span>
+                  <span class="h-1.5 w-0.5 rounded-full bg-emerald-400"></span>
                 </span>
               }
 
-              <!-- Top-right "Ocultar cámaras" & Devices button on last card -->
-              @if (isLast) {
-                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-                  <button
-                    type="button"
-                    (click)="devicesOpen.set(!devicesOpen())"
-                    title="Configurar cámara y micrófono"
-                    class="flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-950/85 p-1 text-slate-200 backdrop-blur hover:border-slate-600"
-                  >
-                    <span class="material-symbols-outlined text-[12px]">tune</span>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="store.toggleHideCameras()"
-                    class="flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-950/85 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur hover:border-slate-600"
-                  >
-                    <span class="material-symbols-outlined text-[12px]">visibility_off</span>
-                    Ocultar cámaras
-                  </button>
-                </div>
-              }
-
-              <!-- Bottom Overlay Bar -->
+              <!-- Bottom Gradient Overlay -->
               <div
-                class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent px-2 py-1"
+                class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pt-4 pb-1.5"
               >
                 <div class="flex min-w-0 items-center gap-1.5 text-[11px]">
                   <span
-                    class="h-2 w-2 shrink-0 rounded-full"
-                    [style.background-color]="p.avatarColor"
-                  ></span>
-                  <span class="truncate font-medium text-slate-100">
-                    {{ p.characterName }} • {{ p.playerName }}
+                    class="material-symbols-outlined shrink-0 text-[14px]"
+                    [style.color]="p.avatarColor"
+                  >
+                    {{ roleIcon(p) }}
+                  </span>
+                  <span class="truncate">
+                    <strong class="font-semibold text-white">{{ p.characterName }}</strong>
+                    <span class="text-slate-300"> • {{ p.playerName }}</span>
                   </span>
                 </div>
 
-                <div class="flex items-center gap-1">
+                <div class="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     (click)="onToggleMic(p)"
                     [attr.aria-label]="'Silenciar a ' + p.playerName"
-                    class="rounded p-0.5 text-slate-300 hover:bg-slate-800"
+                    class="rounded p-0.5 text-slate-200 transition-colors hover:bg-white/10"
                     [class.text-rose-400]="micOff"
                   >
-                    <span class="material-symbols-outlined text-[13px]">
+                    <span class="material-symbols-outlined text-[14px]">
                       {{ micOff ? 'mic_off' : 'mic' }}
                     </span>
                   </button>
@@ -152,13 +157,32 @@ import { VideoParticipant } from '../../types/vtt';
                     type="button"
                     (click)="onToggleCam(p)"
                     [attr.aria-label]="'Cámara de ' + p.playerName"
-                    class="rounded p-0.5 text-slate-300 hover:bg-slate-800"
+                    class="rounded p-0.5 text-slate-200 transition-colors hover:bg-white/10"
                     [class.text-rose-400]="camOff"
                   >
-                    <span class="material-symbols-outlined text-[13px]">
+                    <span class="material-symbols-outlined text-[14px]">
                       {{ camOff ? 'videocam_off' : 'videocam' }}
                     </span>
                   </button>
+
+                  <!-- Signal Strength Bars -->
+                  <div class="flex items-end gap-[2px] pl-0.5" aria-label="Calidad de señal">
+                    <span
+                      class="h-1.5 w-[2.5px] rounded-full"
+                      [class.bg-emerald-400]="p.signalStrength >= 1"
+                      [class.bg-slate-600]="p.signalStrength < 1"
+                    ></span>
+                    <span
+                      class="h-2.5 w-[2.5px] rounded-full"
+                      [class.bg-emerald-400]="p.signalStrength >= 2"
+                      [class.bg-slate-600]="p.signalStrength < 2"
+                    ></span>
+                    <span
+                      class="h-3.5 w-[2.5px] rounded-full"
+                      [class.bg-emerald-400]="p.signalStrength >= 3"
+                      [class.bg-slate-600]="p.signalStrength < 3"
+                    ></span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -224,12 +248,21 @@ export class VideoStripComponent {
     });
   }
 
+  isLocalParticipant(p: VideoParticipant): boolean {
+    return p.id === this.localParticipantId();
+  }
+
   isSpeaking(p: VideoParticipant): boolean {
     return p.isSpeaking || this.peerService.speakingPeers().has(p.id);
   }
 
-  isLocalParticipant(p: VideoParticipant): boolean {
-    return p.id === this.localParticipantId();
+  roleIcon(p: VideoParticipant): string {
+    if (p.role === 'dm') return 'crown';
+    const name = (p.characterName ?? '').toLowerCase();
+    if (name.includes('brynn')) return 'shield';
+    if (name.includes('lyra')) return 'auto_fix_high';
+    if (name.includes('kaelen')) return 'wb_sunny';
+    return 'person';
   }
 
   streamFor(p: VideoParticipant): MediaStream | null {

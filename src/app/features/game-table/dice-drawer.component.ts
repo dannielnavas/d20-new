@@ -40,14 +40,16 @@ import { DieType, RollMode } from '../../types/vtt';
 
         <div class="flex-1 overflow-y-auto p-3">
           <!-- Dice Selector Card -->
-          <section class="rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+          <section class="rounded-xl border border-slate-800/90 bg-slate-900/65 p-3">
             <button
               type="button"
               (click)="diceSectionOpen.set(!diceSectionOpen())"
-              class="flex w-full items-center justify-between text-xs font-semibold text-slate-200"
+              class="flex w-full items-center justify-between text-xs font-semibold text-slate-100"
             >
               <span class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[15px] text-slate-400">casino</span>
+                <span class="material-symbols-outlined text-[16px] text-slate-300">
+                  sports_esports
+                </span>
                 Dados
               </span>
               <span class="material-symbols-outlined text-[16px] text-slate-400">
@@ -56,46 +58,336 @@ import { DieType, RollMode } from '../../types/vtt';
             </button>
 
             @if (diceSectionOpen()) {
-              <!-- Die Grid -->
-              <div class="mt-3 grid grid-cols-4 gap-1.5">
+              <!-- Faceted Polyhedral Die Grid -->
+              <div class="mt-3 grid grid-cols-4 gap-2">
                 @for (die of diceTypes; track die) {
+                  @let active = selectedDie() === die;
                   <button
                     type="button"
                     (click)="selectedDie.set(die)"
-                    class="flex flex-col items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-colors"
-                    [class.border-violet-500]="selectedDie() === die"
-                    [class.bg-violet-500/15]="selectedDie() === die"
-                    [class.text-slate-100]="selectedDie() === die"
-                    [class.border-slate-800]="selectedDie() !== die"
-                    [class.bg-slate-950/70]="selectedDie() !== die"
-                    [class.text-slate-400]="selectedDie() !== die"
-                    [class.hover:border-slate-700]="selectedDie() !== die"
+                    [attr.aria-label]="'Seleccionar ' + die"
+                    [title]="die"
+                    class="flex aspect-square items-center justify-center rounded-xl border transition-all"
+                    [class.border-slate-300]="active"
+                    [class.bg-slate-800/90]="active"
+                    [class.shadow-[0_0_0_1px_rgba(226,232,240,0.4)]]="active"
+                    [class.border-slate-800]="!active"
+                    [class.bg-slate-950/60]="!active"
+                    [class.hover:border-slate-700]="!active"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      class="h-5 w-5"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.6"
-                      aria-hidden="true"
-                    >
-                      <polygon points="12,2 21,7.5 21,16.5 12,22 3,16.5 3,7.5" />
+                    <svg viewBox="0 0 48 48" class="h-9 w-9" aria-hidden="true">
+                      @switch (die) {
+                        @case ('d4') {
+                          <polygon
+                            points="24,6 8,38 24,42"
+                            fill="#cbd5e1"
+                            stroke="#0f172a"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,6 40,38 24,42"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                        }
+                        @case ('d6') {
+                          <polygon
+                            points="24,7 39,15 24,23 9,15"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="9,15 24,23 24,41 9,33"
+                            fill="#cbd5e1"
+                            stroke="#0f172a"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="39,15 24,23 24,41 39,33"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                        }
+                        @case ('d8') {
+                          <polygon
+                            points="24,5 8,24 24,18"
+                            fill="#cbd5e1"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,5 40,24 24,18"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="8,24 40,24 24,43"
+                            fill="#64748b"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,13 35,26 13,26"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <text
+                            x="24"
+                            y="24"
+                            text-anchor="middle"
+                            fill="#0f172a"
+                            font-size="9.5"
+                            font-weight="700"
+                          >
+                            8
+                          </text>
+                        }
+                        @case ('d10') {
+                          <polygon
+                            points="24,5 7,24 24,43 41,24"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,5 13,25 24,33 35,25"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <line
+                            x1="24"
+                            y1="33"
+                            x2="24"
+                            y2="43"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                          />
+                          <text
+                            x="24"
+                            y="24"
+                            text-anchor="middle"
+                            fill="#0f172a"
+                            font-size="9"
+                            font-weight="700"
+                          >
+                            10
+                          </text>
+                        }
+                        @case ('d12') {
+                          <polygon
+                            points="24,6 38,13 42,27 33,40 15,40 6,27 10,13"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,13 34,20 30,32 18,32 14,20"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <line
+                            x1="24"
+                            y1="6"
+                            x2="24"
+                            y2="13"
+                            stroke="#0f172a"
+                            stroke-width="1.4"
+                          />
+                          <line
+                            x1="38"
+                            y1="13"
+                            x2="34"
+                            y2="20"
+                            stroke="#0f172a"
+                            stroke-width="1.4"
+                          />
+                          <line
+                            x1="10"
+                            y1="13"
+                            x2="14"
+                            y2="20"
+                            stroke="#0f172a"
+                            stroke-width="1.4"
+                          />
+                          <line
+                            x1="33"
+                            y1="40"
+                            x2="30"
+                            y2="32"
+                            stroke="#0f172a"
+                            stroke-width="1.4"
+                          />
+                          <line
+                            x1="15"
+                            y1="40"
+                            x2="18"
+                            y2="32"
+                            stroke="#0f172a"
+                            stroke-width="1.4"
+                          />
+                          <text
+                            x="24"
+                            y="27"
+                            text-anchor="middle"
+                            fill="#0f172a"
+                            font-size="9"
+                            font-weight="700"
+                          >
+                            12
+                          </text>
+                        }
+                        @case ('d20') {
+                          <polygon
+                            points="24,5 40,14 40,34 24,43 8,34 8,14"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,14 34,31 14,31"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <line
+                            x1="24"
+                            y1="5"
+                            x2="24"
+                            y2="14"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="8"
+                            y1="14"
+                            x2="24"
+                            y2="14"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="40"
+                            y1="14"
+                            x2="24"
+                            y2="14"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="8"
+                            y1="34"
+                            x2="14"
+                            y2="31"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="40"
+                            y1="34"
+                            x2="34"
+                            y2="31"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="24"
+                            y1="43"
+                            x2="14"
+                            y2="31"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <line
+                            x1="24"
+                            y1="43"
+                            x2="34"
+                            y2="31"
+                            stroke="#0f172a"
+                            stroke-width="1.3"
+                          />
+                          <text
+                            x="24"
+                            y="28"
+                            text-anchor="middle"
+                            fill="#0f172a"
+                            font-size="9"
+                            font-weight="800"
+                          >
+                            20
+                          </text>
+                        }
+                        @case ('d100') {
+                          <polygon
+                            points="24,5 7,24 24,43 41,24"
+                            fill="#94a3b8"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <polygon
+                            points="24,5 12,25 24,33 36,25"
+                            fill="#e2e8f0"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                            stroke-linejoin="round"
+                          />
+                          <line
+                            x1="24"
+                            y1="33"
+                            x2="24"
+                            y2="43"
+                            stroke="#0f172a"
+                            stroke-width="1.5"
+                          />
+                          <text
+                            x="24"
+                            y="24"
+                            text-anchor="middle"
+                            fill="#0f172a"
+                            font-size="7.5"
+                            font-weight="800"
+                          >
+                            100
+                          </text>
+                        }
+                      }
                     </svg>
-                    <span>{{ die }}</span>
                   </button>
                 }
               </div>
 
-              <!-- Quantity & Modifier -->
-              <div class="mt-3 grid grid-cols-2 gap-2">
+              <!-- Divider + Centered Quantity Stepper -->
+              <div class="mt-3.5 border-t border-slate-800/80 pt-3">
                 <div
-                  class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-2 py-1"
+                  class="mx-auto flex w-36 items-center justify-between rounded-lg border border-slate-700/80 bg-slate-950/80"
                 >
                   <button
                     type="button"
                     (click)="adjustQty(-1)"
                     aria-label="Reducir cantidad"
-                    class="px-1.5 text-sm text-slate-400 hover:text-white"
+                    class="flex h-8 w-10 items-center justify-center border-r border-slate-800 text-sm text-slate-300 hover:text-white"
                   >
                     −
                   </button>
@@ -106,31 +398,31 @@ import { DieType, RollMode } from '../../types/vtt';
                     type="button"
                     (click)="adjustQty(1)"
                     aria-label="Aumentar cantidad"
-                    class="px-1.5 text-sm text-slate-400 hover:text-white"
+                    class="flex h-8 w-10 items-center justify-center border-l border-slate-800 text-sm text-slate-300 hover:text-white"
                   >
                     +
                   </button>
                 </div>
 
-                <div
-                  class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-2 py-1"
-                >
+                <!-- Compact Modifier Stepper -->
+                <div class="mt-2 flex items-center justify-center gap-2 text-[11px] text-slate-400">
+                  <span>Modificador:</span>
                   <button
                     type="button"
                     (click)="modifier.set(modifier() - 1)"
                     aria-label="Reducir modificador"
-                    class="px-1.5 text-sm text-slate-400 hover:text-white"
+                    class="rounded border border-slate-800 bg-slate-950 px-1.5 text-slate-300 hover:text-white"
                   >
                     −
                   </button>
-                  <span class="font-mono text-xs font-semibold text-slate-300">
-                    {{ modifier() >= 0 ? '+' + modifier() : modifier() }} mod
+                  <span class="font-mono font-semibold text-slate-200">
+                    {{ modifier() >= 0 ? '+' + modifier() : modifier() }}
                   </span>
                   <button
                     type="button"
                     (click)="modifier.set(modifier() + 1)"
                     aria-label="Aumentar modificador"
-                    class="px-1.5 text-sm text-slate-400 hover:text-white"
+                    class="rounded border border-slate-800 bg-slate-950 px-1.5 text-slate-300 hover:text-white"
                   >
                     +
                   </button>
@@ -141,14 +433,14 @@ import { DieType, RollMode } from '../../types/vtt';
               <div class="mt-3">
                 <div class="mb-1.5 text-[11px] text-slate-400">Roll mode</div>
                 <div
-                  class="grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-0.5"
+                  class="grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-slate-950/90 p-0.5"
                 >
                   <button
                     type="button"
                     (click)="rollMode.set('disadvantage')"
                     class="rounded-md py-1.5 text-[11px] font-medium transition-colors"
-                    [class.bg-slate-800]="rollMode() === 'disadvantage'"
-                    [class.text-slate-100]="rollMode() === 'disadvantage'"
+                    [class.bg-slate-700/70]="rollMode() === 'disadvantage'"
+                    [class.text-white]="rollMode() === 'disadvantage'"
                     [class.text-slate-400]="rollMode() !== 'disadvantage'"
                   >
                     Desventaja
@@ -157,8 +449,8 @@ import { DieType, RollMode } from '../../types/vtt';
                     type="button"
                     (click)="rollMode.set('normal')"
                     class="rounded-md py-1.5 text-[11px] font-medium transition-colors"
-                    [class.bg-slate-800]="rollMode() === 'normal'"
-                    [class.text-slate-100]="rollMode() === 'normal'"
+                    [class.bg-slate-700/70]="rollMode() === 'normal'"
+                    [class.text-white]="rollMode() === 'normal'"
                     [class.text-slate-400]="rollMode() !== 'normal'"
                   >
                     Normal
@@ -167,8 +459,8 @@ import { DieType, RollMode } from '../../types/vtt';
                     type="button"
                     (click)="rollMode.set('advantage')"
                     class="rounded-md py-1.5 text-[11px] font-medium transition-colors"
-                    [class.bg-slate-800]="rollMode() === 'advantage'"
-                    [class.text-slate-100]="rollMode() === 'advantage'"
+                    [class.bg-slate-700/70]="rollMode() === 'advantage'"
+                    [class.text-white]="rollMode() === 'advantage'"
                     [class.text-slate-400]="rollMode() !== 'advantage'"
                   >
                     Ventaja
@@ -179,7 +471,7 @@ import { DieType, RollMode } from '../../types/vtt';
               <!-- Secret DM Toggle -->
               @if (store.currentUserRole() === 'dm') {
                 <div class="mt-3 flex items-center justify-between">
-                  <span class="text-xs text-slate-300">Solo para el DM</span>
+                  <span class="text-xs text-slate-200">Solo para el DM</span>
                   <button
                     type="button"
                     role="switch"
@@ -202,9 +494,19 @@ import { DieType, RollMode } from '../../types/vtt';
               <button
                 type="button"
                 (click)="rollNow()"
-                class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-violet-500"
+                class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[#7c3aed] py-2.5 text-xs font-semibold text-white shadow-lg transition-colors hover:bg-[#6d28d9]"
               >
-                <span class="material-symbols-outlined text-[16px]">casino</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  class="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  aria-hidden="true"
+                >
+                  <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" />
+                  <polygon points="12,7 17,16 7,16" />
+                </svg>
                 <span>{{ rollButtonLabel() }}</span>
               </button>
             }
