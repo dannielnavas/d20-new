@@ -335,15 +335,9 @@ export class SessionStoreService {
   readonly panX = signal<number>(0);
   readonly panY = signal<number>(0);
   readonly activePing = signal<PingMarker | null>(null);
+  readonly measurementEnabled = signal<boolean>(false);
   readonly activeRollOverlay = signal<DiceRollRecord | null>(null);
-  readonly activeMeasurement = signal<MeasurementLine | null>({
-    fromX: 6,
-    fromY: 3,
-    toX: 10,
-    toY: 5,
-    meters: 9,
-    feet: 30,
-  });
+  readonly activeMeasurement = signal<MeasurementLine | null>(null);
 
   // ── Video Strip ─────────────────────────────────────────────────────
   readonly participants = signal<VideoParticipant[]>(INITIAL_PARTICIPANTS);
@@ -639,7 +633,18 @@ export class SessionStoreService {
   }
 
   setMeasurement(line: MeasurementLine | null): void {
+    if (!this.measurementEnabled() && line !== null) return;
     this.activeMeasurement.set(line);
+  }
+
+  setMeasurementEnabled(enabled: boolean): void {
+    this.measurementEnabled.set(enabled);
+    if (!enabled) {
+      this.activeMeasurement.set(null);
+      if (this.activeLayer() === 'medir') {
+        this.activeLayer.set('mapa');
+      }
+    }
   }
 
   // ── Combat Tracker Actions ──────────────────────────────────────────

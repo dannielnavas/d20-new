@@ -207,15 +207,26 @@ import { GridType, MapSourceType } from '../../types/vtt';
             <h3 class="text-xs font-semibold tracking-wider text-slate-300 uppercase">
               Cuadrícula (Grid)
             </h3>
-            <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
-              <input
-                type="checkbox"
-                [ngModel]="store.gridConfig().snapToGrid"
-                (ngModelChange)="store.updateGridConfig({ snapToGrid: $event })"
-                class="accent-emerald-500"
-              />
-              Snap-to-grid
-            </label>
+            <div class="flex items-center gap-4">
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  [ngModel]="store.measurementEnabled()"
+                  (ngModelChange)="store.setMeasurementEnabled($event)"
+                  class="accent-emerald-500"
+                />
+                Medición de distancia
+              </label>
+              <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  [ngModel]="store.gridConfig().snapToGrid"
+                  (ngModelChange)="store.updateGridConfig({ snapToGrid: $event })"
+                  class="accent-emerald-500"
+                />
+                Snap-to-grid
+              </label>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">

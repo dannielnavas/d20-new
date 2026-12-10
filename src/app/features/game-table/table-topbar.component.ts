@@ -62,18 +62,20 @@ interface LayerOption {
         class="hidden items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900/90 p-0.5 lg:flex"
       >
         @for (layer of layers; track layer.id) {
-          <button
-            type="button"
-            (click)="store.activeLayer.set(layer.id)"
-            class="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
-            [class.bg-slate-800]="store.activeLayer() === layer.id"
-            [class.text-slate-100]="store.activeLayer() === layer.id"
-            [class.text-slate-400]="store.activeLayer() !== layer.id"
-            [class.hover:text-slate-200]="store.activeLayer() !== layer.id"
-          >
-            <span class="material-symbols-outlined text-[15px]">{{ layer.icon }}</span>
-            <span>{{ layer.label }}</span>
-          </button>
+          @if (layer.id !== 'medir' || store.measurementEnabled()) {
+            <button
+              type="button"
+              (click)="store.activeLayer.set(layer.id)"
+              class="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
+              [class.bg-slate-800]="store.activeLayer() === layer.id"
+              [class.text-slate-100]="store.activeLayer() === layer.id"
+              [class.text-slate-400]="store.activeLayer() !== layer.id"
+              [class.hover:text-slate-200]="store.activeLayer() !== layer.id"
+            >
+              <span class="material-symbols-outlined text-[15px]">{{ layer.icon }}</span>
+              <span>{{ layer.label }}</span>
+            </button>
+          }
         }
       </nav>
 

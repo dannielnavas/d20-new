@@ -19,6 +19,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
   imports: [TokenAvatarComponent, YoutubeMapPlayerComponent, CombatTrackerComponent],
   template: `
     <div
+      #boardViewport
       (wheel)="onWheel($event)"
       class="relative flex-1 overflow-hidden bg-slate-950 select-none"
       [style.perspective]="store.boardViewMode() === '3d' ? '1100px' : 'none'"
@@ -122,6 +123,16 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 shadow-xl backdrop-blur"
         >
           <span>Modo DM: clic para enviar Ping</span>
+          <button
+            type="button"
+            (click)="store.setMeasurementEnabled(!store.measurementEnabled())"
+            class="rounded px-2 py-0.5 text-slate-200 transition-colors"
+            [class.bg-emerald-600/30]="store.measurementEnabled()"
+            [class.text-emerald-200]="store.measurementEnabled()"
+            [class.bg-slate-800]="!store.measurementEnabled()"
+          >
+            Medida: {{ store.measurementEnabled() ? 'ON' : 'OFF' }}
+          </button>
           @if (store.selectedToken(); as sel) {
             <button
               type="button"
@@ -225,8 +236,19 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           }
         </svg>
 
-        <!-- Measurement Line SVG -->
-        @if (store.activeMeasurement(); as m) {
+        <!-- Target Cell Highlight when Placing or Dragging -->
+        @if (hoverCell(); as hc) {
+          <div
+            class="pointer-events-none absolute border-2 border-emerald-400/80 bg-emerald-400/15"
+            [style.left.%]="(hc.x / store.gridConfig().columns) * 100"
+            [style.top.%]="(hc.y / store.gridConfig().rows) * 100"
+            [style.width.%]="100 / store.gridConfig().columns"
+            [style.height.%]="100 / store.gridConfig().rows"
+          ></div>
+        }
+
+        <!-- Measurement Line SVG (only when DM enabled) -->
+        @if (store.measurementEnabled() && store.activeMeasurement(); as m) {
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
@@ -303,78 +325,82 @@ import { CombatTrackerComponent } from './combat-tracker.component';
                 />
               </div>
 
-              @if (isSelected) {
-                <div
-                  (pointerdown)="$event.stopPropagation()"
-                  (click)="$event.stopPropagation()"
-                  class="mt-1 flex items-center gap-1 rounded-full border border-slate-700 bg-slate-950/95 px-2 py-0.5 text-[10px] text-slate-200 shadow-lg"
-                >
-                  <button
-                    type="button"
-                    (click)="store.rotateToken(tok.id, -45)"
-                    title="Rotar -45°"
-                    class="px-1 hover:text-amber-300"
-                  >
-                    ↺
-                  </button>
-                  <button
-                    type="button"
-                    (click)="store.rotateToken(tok.id, 45)"
-                    title="Rotar +45°"
-                    class="px-1 hover:text-amber-300"
-                  >
-                    ↻
-                  </button>
-                  @if (store.currentUserRole() === 'dm') {
-                    <span class="text-slate-600">|</span>
-                    <button
-                      type="button"
-                      (click)="store.updateToken(tok.id, { hp: Math.max(0, tok.hp - 1) })"
-                      class="px-1 text-rose-300 hover:text-rose-200"
-                    >
-                      −1
-                    </button>
-                    <button
-                      type="button"
-                      (click)="store.updateToken(tok.id, { hp: Math.min(tok.maxHp, tok.hp + 1) })"
-                      class="px-1 text-emerald-300 hover:text-emerald-200"
-                    >
-                      +1
-                    </button>
-                  }
-                </div>
-              }
-
-              <!-- Floating Nameplate + HP -->
+              <!-- Floating Nameplate + Quick Actions (anchored below circular base) -->
               <div
-                class="mt-1.5 min-w-[96px] rounded-lg border border-slate-700/90 bg-slate-950/92 px-2 py-1 text-center shadow-xl backdrop-blur"
+                class="pointer-events-auto absolute top-full left-1/2 mt-1 flex -translate-x-1/2 flex-col items-center"
               >
-                <div class="text-[11px] font-semibold text-slate-100">
-                  {{ tok.name }}
-                </div>
-                <div class="text-[10px] text-slate-300">
-                  @if (tok.type === 'pc') {
-                    Nvl {{ tok.level }} |
-                  }
-                  HP {{ tok.hp }}/{{ tok.maxHp }}
-                </div>
-                <div class="mt-1 h-1 overflow-hidden rounded-full bg-slate-800">
+                @if (isSelected) {
                   <div
-                    class="h-full rounded-full"
-                    [class.bg-emerald-500]="tok.type === 'pc'"
-                    [class.bg-rose-500]="tok.type === 'npc'"
-                    [style.width.%]="Math.max(0, Math.min(100, (tok.hp / tok.maxHp) * 100))"
-                  ></div>
-                </div>
-              </div>
+                    (pointerdown)="$event.stopPropagation()"
+                    (click)="$event.stopPropagation()"
+                    class="mb-1 flex items-center gap-1 rounded-full border border-slate-700 bg-slate-950/95 px-2 py-0.5 text-[10px] text-slate-200 shadow-lg"
+                  >
+                    <button
+                      type="button"
+                      (click)="store.rotateToken(tok.id, -45)"
+                      title="Rotar -45°"
+                      class="px-1 hover:text-amber-300"
+                    >
+                      ↺
+                    </button>
+                    <button
+                      type="button"
+                      (click)="store.rotateToken(tok.id, 45)"
+                      title="Rotar +45°"
+                      class="px-1 hover:text-amber-300"
+                    >
+                      ↻
+                    </button>
+                    @if (store.currentUserRole() === 'dm') {
+                      <span class="text-slate-600">|</span>
+                      <button
+                        type="button"
+                        (click)="store.updateToken(tok.id, { hp: Math.max(0, tok.hp - 1) })"
+                        class="px-1 text-rose-300 hover:text-rose-200"
+                      >
+                        −1
+                      </button>
+                      <button
+                        type="button"
+                        (click)="store.updateToken(tok.id, { hp: Math.min(tok.maxHp, tok.hp + 1) })"
+                        class="px-1 text-emerald-300 hover:text-emerald-200"
+                      >
+                        +1
+                      </button>
+                    }
+                  </div>
+                }
 
-              @if (tok.conditions.includes('Haste')) {
-                <span
-                  class="mt-1 rounded-full border border-emerald-500/40 bg-slate-950/90 px-2 py-0.5 text-[9px] font-medium text-emerald-300"
+                <div
+                  class="min-w-[96px] rounded-lg border border-slate-700/90 bg-slate-950/92 px-2 py-1 text-center shadow-xl backdrop-blur"
                 >
-                  Haste
-                </span>
-              }
+                  <div class="text-[11px] font-semibold text-slate-100">
+                    {{ tok.name }}
+                  </div>
+                  <div class="text-[10px] text-slate-300">
+                    @if (tok.type === 'pc') {
+                      Nvl {{ tok.level }} |
+                    }
+                    HP {{ tok.hp }}/{{ tok.maxHp }}
+                  </div>
+                  <div class="mt-1 h-1 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      class="h-full rounded-full"
+                      [class.bg-emerald-500]="tok.type === 'pc'"
+                      [class.bg-rose-500]="tok.type === 'npc'"
+                      [style.width.%]="Math.max(0, Math.min(100, (tok.hp / tok.maxHp) * 100))"
+                    ></div>
+                  </div>
+                </div>
+
+                @if (tok.conditions.includes('Haste')) {
+                  <span
+                    class="mt-1 rounded-full border border-emerald-500/40 bg-slate-950/90 px-2 py-0.5 text-[9px] font-medium text-emerald-300"
+                  >
+                    Haste
+                  </span>
+                }
+              </div>
             </div>
           </div>
         }
@@ -410,8 +436,11 @@ export class BattlemapCanvasComponent {
     { id: 'arcane', label: 'Arcano' },
   ];
 
+  private readonly boardViewport = viewChild<ElementRef<HTMLDivElement>>('boardViewport');
   private readonly boardStage = viewChild<ElementRef<HTMLDivElement>>('boardStage');
   private readonly draggingToken = signal<VttToken | null>(null);
+  private dragOrigin: { x: number; y: number } | null = null;
+  readonly hoverCell = signal<{ x: number; y: number } | null>(null);
   private readonly measuringFrom = signal<{ x: number; y: number } | null>(null);
   readonly isPanning = signal(false);
   readonly activeStrokePoints = signal('');
@@ -495,8 +524,12 @@ export class BattlemapCanvasComponent {
 
   onTokenPointerDown(event: PointerEvent, token: VttToken): void {
     event.stopPropagation();
+    event.preventDefault();
     this.store.selectedTokenId.set(token.id);
     this.draggingToken.set(token);
+    this.dragOrigin = { x: token.gridX, y: token.gridY };
+    this.hoverCell.set({ x: token.gridX, y: token.gridY });
+    this.boardStage()?.nativeElement.setPointerCapture?.(event.pointerId);
   }
 
   onStagePointerDown(event: PointerEvent): void {
@@ -505,6 +538,7 @@ export class BattlemapCanvasComponent {
       if (cell) {
         this.store.placeTokenAt(cell.x, cell.y);
       }
+      this.hoverCell.set(null);
       return;
     }
 
@@ -548,20 +582,33 @@ export class BattlemapCanvasComponent {
   }
 
   onPointerMove(event: PointerEvent): void {
+    if (this.store.placingTokenId()) {
+      this.hoverCell.set(this.pointerToGrid(event));
+      return;
+    }
+
     const tok = this.draggingToken();
     if (tok) {
       const cell = this.pointerToGrid(event);
       if (!cell) return;
-      const squares = Math.max(Math.abs(cell.x - tok.gridX), Math.abs(cell.y - tok.gridY));
-      const feet = squares * 5;
-      this.store.setMeasurement({
-        fromX: tok.gridX,
-        fromY: tok.gridY,
-        toX: cell.x,
-        toY: cell.y,
-        meters: Math.round(feet * 0.3 * 10) / 10,
-        feet,
-      });
+      this.hoverCell.set(cell);
+      this.store.moveToken(tok.id, cell.x, cell.y);
+
+      if (this.store.measurementEnabled() && this.dragOrigin) {
+        const squares = Math.max(
+          Math.abs(cell.x - this.dragOrigin.x),
+          Math.abs(cell.y - this.dragOrigin.y),
+        );
+        const feet = squares * 5;
+        this.store.setMeasurement({
+          fromX: this.dragOrigin.x,
+          fromY: this.dragOrigin.y,
+          toX: cell.x,
+          toY: cell.y,
+          meters: Math.round(feet * 0.3 * 10) / 10,
+          feet,
+        });
+      }
       return;
     }
 
@@ -607,6 +654,13 @@ export class BattlemapCanvasComponent {
         this.store.moveToken(tok.id, cell.x, cell.y);
       }
       this.draggingToken.set(null);
+      this.dragOrigin = null;
+      this.hoverCell.set(null);
+      try {
+        this.boardStage()?.nativeElement.releasePointerCapture?.(event.pointerId);
+      } catch {
+        // ignore if pointer was not captured
+      }
     }
 
     if (this.activeStrokePoints()) {
@@ -648,25 +702,31 @@ export class BattlemapCanvasComponent {
   }
 
   private pointerToGrid(event: MouseEvent | PointerEvent): { x: number; y: number } | null {
-    const el = this.boardStage()?.nativeElement;
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    const relX = (event.clientX - rect.left) / rect.width;
-    const relY = (event.clientY - rect.top) / rect.height;
+    const rel = this.pointerToPercent(event);
+    if (!rel) return null;
     const g = this.store.gridConfig();
     return {
-      x: Math.max(0, Math.min(g.columns - 1, Math.floor(relX * g.columns))),
-      y: Math.max(0, Math.min(g.rows - 1, Math.floor(relY * g.rows))),
+      x: Math.max(0, Math.min(g.columns - 1, Math.floor((rel.x / 100) * g.columns))),
+      y: Math.max(0, Math.min(g.rows - 1, Math.floor((rel.y / 100) * g.rows))),
     };
   }
 
-  private pointerToPercent(event: PointerEvent): { x: number; y: number } | null {
-    const el = this.boardStage()?.nativeElement;
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
+  private pointerToPercent(event: MouseEvent | PointerEvent): { x: number; y: number } | null {
+    const vp = this.boardViewport()?.nativeElement;
+    if (!vp) return null;
+    const rect = vp.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+
+    const scale = this.store.zoom() / 100;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    const untransformedX = (event.clientX - cx - this.store.panX()) / scale + rect.width / 2;
+    const untransformedY = (event.clientY - cy - this.store.panY()) / scale + rect.height / 2;
+
     return {
-      x: Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)),
-      y: Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100)),
+      x: Math.max(0, Math.min(100, (untransformedX / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, (untransformedY / rect.height) * 100)),
     };
   }
 }
