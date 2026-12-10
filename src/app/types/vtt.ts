@@ -46,9 +46,8 @@ export type MiniatureModel =
   | 'dragonborn-paladin'
   | 'halfling-bard-m'
   | 'gnome-artificer-f'
-  | 'tabaxi-ranger-m'
-  | 'skeleton-warrior'
   | 'dire-wolf'
+  | 'skeleton-warrior'
   | 'cultist-mage';
 
 export type CharacterAvailability = 'available' | 'selected' | 'in_use';
