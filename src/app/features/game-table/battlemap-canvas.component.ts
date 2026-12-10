@@ -159,7 +159,6 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         "
         [class.cursor-grab]="store.activeLayer() === 'mapa' && !isPanning()"
         [class.cursor-grabbing]="isPanning()"
-        [style.filter]="mapCssFilter()"
         [style.transform]="stageTransform()"
         [style.transform-style]="store.boardViewMode() === '3d' ? 'preserve-3d' : 'flat'"
       >
@@ -167,6 +166,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         @if (store.mapConfig().sourceType === 'youtube' && store.mapConfig().youtubeVideoId) {
           <app-youtube-map-player
             class="absolute inset-0 block h-full w-full"
+            [style.filter]="mapCssFilter()"
             [videoId]="store.mapConfig().youtubeVideoId"
             [playing]="store.mapConfig().youtubePlaying"
             [loop]="store.mapConfig().youtubeLoop"
@@ -179,6 +179,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
             alt="Mapa táctico de la mesa"
             draggable="false"
             class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            [style.filter]="mapCssFilter()"
             [style.opacity]="store.mapConfig().opacity / 100"
             [style.transform]="
               'translate(' +
@@ -324,7 +325,12 @@ import { CombatTrackerComponent } from './combat-tracker.component';
 
               <!-- Floating Nameplate + Quick Actions (anchored below circular base) -->
               <div
-                class="pointer-events-auto absolute top-full left-1/2 mt-1 flex -translate-x-1/2 flex-col items-center"
+                class="pointer-events-auto absolute top-full left-1/2 mt-1 flex flex-col items-center"
+                [style.transform]="
+                  store.boardViewMode() === '3d'
+                    ? 'translateX(-50%) rotateX(-28deg) translateZ(10px)'
+                    : 'translateX(-50%)'
+                "
               >
                 @if (isSelected) {
                   <div

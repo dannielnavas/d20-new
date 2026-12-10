@@ -5,10 +5,15 @@ import { getTokenSpriteUrl } from '../../data/token-catalog';
 
 @Component({
   selector: 'app-token-avatar',
+  host: {
+    class: 'block',
+    '[style.transform-style]': 'is3d() ? "preserve-3d" : "flat"',
+  },
   template: `
     @if (variant() === 'standee') {
       <div
         class="relative flex flex-col items-center justify-end select-none"
+        [style.transform-style]="is3d() ? 'preserve-3d' : 'flat'"
         [style.width.px]="size() * 1.45"
         [style.height.px]="size() * 1.65"
         [attr.aria-label]="name()"
@@ -64,7 +69,7 @@ import { getTokenSpriteUrl } from '../../data/token-catalog';
             [style.margin-bottom.px]="size() * 0.14"
             [style.transform]="is3d() ? 'rotateX(-44deg) translateZ(10px) scale(1.15)' : 'none'"
             [style.transform]="
-              is3d() ? 'rotateX(-44deg) translateZ(10px) scale(1.15)' : 'none'
+              is3d() ? 'rotateX(-52deg) translateY(-4px) translateZ(20px) scale(1.25)' : 'none'
             "
           />
         } @else {
