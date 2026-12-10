@@ -15,6 +15,18 @@
   --font-body: 'Plus Jakarta Sans', sans-serif;
   --font-fantasy: 'Cinzel', serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* ── Paleta carbón / grafito sobria (alineada a referencia VTT) ── */
+  --color-slate-950: #111216;
+  --color-slate-900: #181a20;
+  --color-slate-800: #23262f;
+  --color-slate-700: #313542;
+  --color-slate-600: #464b5c;
+  --color-slate-500: #6b7280;
+  --color-slate-400: #9ca3af;
+  --color-slate-300: #d1d5db;
+  --color-slate-200: #e5e7eb;
+  --color-slate-100: #f3f4f6;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -23,18 +35,17 @@
    Todos los colores de texto verificados ≥ 4.5:1 sobre sus fondos
 ═══════════════════════════════════════════════════════════════ */
 :root {
-  /* ── Capas de fondo (3 niveles + glassmorphism) ──────────── */
-  --vtt-bg: #09080f; /* canvas base — negro violeta */
-  --vtt-bg-soft: #110e1f; /* paneles / sidebars          */
-  --vtt-bg-raised: #1b1630; /* cards, dropdowns, modals    */
-  --vtt-surface: rgba(15, 11, 28, 0.84); /* glassmorphism (headers/nav) */
+  /* ── Capas de fondo (carbón neutro / grafito) ────────────── */
+  --vtt-bg: #111216;
+  --vtt-bg-soft: #181a20;
+  --vtt-bg-raised: #23262f;
+  --vtt-surface: rgba(24, 26, 32, 0.88);
 
   /* ── Tipografía (3 niveles) ──────────────────────────────── */
-  /* Ratio sobre --vtt-bg: text=17.3:1 · text-2=7.5:1 · text-3=3.1:1 (UI only) */
-  --vtt-text: #ede8ff; /* primario — blanco lavanda cálido    */
-  --vtt-text-2: #9b93c4; /* secundario — violeta apagado        */
-  --vtt-text-3: #5c5585; /* terciario / deshabilitado (UI only) */
-  --vtt-muted: #9b93c4; /* alias de text-2 (compatibilidad)    */
+  --vtt-text: #f3f4f6;
+  --vtt-text-2: #9ca3af;
+  --vtt-text-3: #6b7280;
+  --vtt-muted: #9ca3af;
 
   /* ── Carmesí de dragón — acento principal / CTA ─────────── */
   /* Ratio sobre --vtt-bg: 5.2:1 ✓ WCAG AA */
