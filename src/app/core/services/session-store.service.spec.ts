@@ -69,4 +69,26 @@ describe('SessionStoreService', () => {
     expect(local?.characterName).toBe('Lyra');
     expect(local?.role).toBe('player');
   });
+
+  it('rolls initiative automatically and sorts combatOrder descending when starting combat', () => {
+    store.startCombatWithInitiative();
+    const order = store.combatTurnTokens();
+    expect(order.length).toBeGreaterThan(0);
+    for (let i = 1; i < order.length; i++) {
+      expect((order[i - 1].initiativeRoll ?? 0) >= (order[i].initiativeRoll ?? 0)).toBe(true);
+    }
+  });
+
+  it('inserts a late-joining character into the sorted initiative order', () => {
+    store.startCombatWithInitiative();
+    store.setTokenInCombat('tok-lyra', false);
+    expect(store.combatOrder()).not.toContain('tok-lyra');
+
+    store.setTokenInCombat('tok-lyra', true);
+    expect(store.combatOrder()).toContain('tok-lyra');
+    const order = store.combatTurnTokens();
+    for (let i = 1; i < order.length; i++) {
+      expect((order[i - 1].initiativeRoll ?? 0) >= (order[i].initiativeRoll ?? 0)).toBe(true);
+    }
+  });
 });

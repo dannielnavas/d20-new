@@ -94,6 +94,8 @@ export interface VttToken {
   availability: CharacterAvailability;
   hiddenFromPlayers?: boolean;
   sheetNotes?: string;
+  inCombat?: boolean;
+  initiativeRoll?: number;
 }
 
 export interface ScreenReaction {

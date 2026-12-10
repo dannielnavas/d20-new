@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { TokenAvatarComponent } from '../../shared/components/token-avatar/token-avatar.component';
@@ -12,18 +19,69 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
         <button
           type="button"
           (click)="store.toggleCombatTracker()"
-          class="flex items-center gap-2 rounded-full border border-slate-700/90 bg-slate-900/95 px-4 py-1.5 text-xs font-medium text-slate-200 shadow-lg backdrop-blur hover:border-slate-600"
+          class="flex items-center gap-2 rounded-full border border-emerald-500/40 bg-slate-900/95 px-4 py-1.5 text-xs font-medium text-slate-100 shadow-lg backdrop-blur hover:border-emerald-400"
         >
           <span class="material-symbols-outlined text-[15px] text-emerald-400">swords</span>
-          Orden de Combate • Ronda {{ store.combatRound() }}
+          Iniciar / Abrir Orden de Combate
         </button>
       </div>
     } @else {
       <section
         aria-label="Orden de Combate"
-        class="pointer-events-auto mx-auto w-full max-w-2xl rounded-xl border border-slate-800/90 bg-slate-950/92 p-2.5 shadow-2xl backdrop-blur-md"
+        class="pointer-events-auto relative mx-auto w-full max-w-3xl rounded-xl border border-slate-800/90 bg-slate-950/92 p-2.5 shadow-2xl backdrop-blur-md"
       >
-        <div class="mb-2 flex items-center justify-between gap-2 px-1">
+        <!-- DM Roster Popover -->
+        @if (rosterOpen() && store.currentUserRole() === 'dm') {
+          <div
+            class="absolute right-2 bottom-full mb-2 w-72 rounded-xl border border-slate-700 bg-slate-900/95 p-3 shadow-2xl backdrop-blur"
+          >
+            <div class="mb-2 flex items-center justify-between border-b border-slate-800 pb-1.5">
+              <span class="text-xs font-semibold text-slate-100">Participantes en combate</span>
+              <button
+                type="button"
+                (click)="rosterOpen.set(false)"
+                class="text-slate-400 hover:text-white"
+              >
+                <span class="material-symbols-outlined text-[15px]">close</span>
+              </button>
+            </div>
+            <div class="max-h-48 space-y-1.5 overflow-y-auto">
+              @for (tok of store.tokens(); track tok.id) {
+                <div
+                  class="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 text-xs"
+                >
+                  <div class="min-w-0">
+                    <span class="truncate font-medium text-slate-100">{{ tok.name }}</span>
+                    @if (tok.inCombat && tok.initiativeRoll !== undefined) {
+                      <span class="ml-1.5 font-mono text-[10px] text-amber-300">
+                        ({{ tok.initiativeRoll }})
+                      </span>
+                    }
+                  </div>
+                  @if (tok.inCombat) {
+                    <button
+                      type="button"
+                      (click)="store.setTokenInCombat(tok.id, false)"
+                      class="rounded bg-rose-500/15 px-2 py-0.5 text-[10px] font-medium text-rose-300 hover:bg-rose-500/25"
+                    >
+                      Quitar
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="store.setTokenInCombat(tok.id, true)"
+                      class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/25"
+                    >
+                      Iniciar iniciativa
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-2 text-xs">
             <span class="font-display font-semibold text-slate-100">Orden de Combate</span>
             <span class="text-slate-500">•</span>
@@ -31,6 +89,26 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
           </div>
 
           <div class="flex items-center gap-1.5">
+            @if (store.currentUserRole() === 'dm') {
+              <button
+                type="button"
+                (click)="store.startCombatWithInitiative()"
+                title="Tirar iniciativa automática y ordenar"
+                class="flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20"
+              >
+                <span class="material-symbols-outlined text-[13px]">casino</span>
+                Iniciativa
+              </button>
+              <button
+                type="button"
+                (click)="rosterOpen.set(!rosterOpen())"
+                title="Elegir quién entra en combate"
+                class="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-200 hover:border-slate-600"
+              >
+                <span class="material-symbols-outlined text-[13px]">group</span>
+                Pelea
+              </button>
+            }
             <button
               type="button"
               (click)="store.nextTurn()"
@@ -71,7 +149,14 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
                 [size]="28"
               />
               <div>
-                <div class="text-xs font-semibold text-slate-100">{{ tok.name }}</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-semibold text-slate-100">{{ tok.name }}</span>
+                  @if (tok.initiativeRoll !== undefined) {
+                    <span class="rounded bg-slate-800 px-1 font-mono text-[10px] text-amber-300">
+                      {{ tok.initiativeRoll }}
+                    </span>
+                  }
+                </div>
                 @if (isActive) {
                   <div class="font-mono text-[10px] text-emerald-400">
                     Turno actual · {{ formattedTimer() }}
@@ -79,6 +164,10 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
                 }
               </div>
             </button>
+          } @empty {
+            <div class="w-full py-2 text-center text-xs text-slate-400">
+              No hay participantes en combate. Usa "Pelea" para añadir personajes.
+            </div>
           }
         </div>
       </section>
@@ -89,6 +178,7 @@ import { TokenAvatarComponent } from '../../shared/components/token-avatar/token
 export class CombatTrackerComponent {
   readonly store = inject(SessionStoreService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly rosterOpen = signal(false);
 
   readonly formattedTimer = computed(() => {
     const total = this.store.turnElapsedSeconds();

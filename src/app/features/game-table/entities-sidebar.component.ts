@@ -227,7 +227,7 @@ type EntityFilter = 'all' | 'pc' | 'npc';
                   <!-- Actions (Icon-only with clean button boxes & tooltips) -->
                   <div
                     (click)="$event.stopPropagation()"
-                    class="mt-2.5 grid grid-cols-4 gap-1.5 border-t border-slate-800/80 pt-2"
+                    class="mt-2.5 grid grid-cols-5 gap-1 border-t border-slate-800/80 pt-2"
                   >
                     <button
                       type="button"
@@ -266,6 +266,30 @@ type EntityFilter = 'all' | 'pc' | 'npc';
                       class="flex h-7 items-center justify-center rounded-lg border border-slate-800/90 bg-slate-950/60 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
                     >
                       <span class="material-symbols-outlined text-[15px]">description</span>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="store.setTokenInCombat(char.id, !char.inCombat)"
+                      [title]="
+                        char.inCombat
+                          ? 'Salir del combate'
+                          : 'Iniciar iniciativa y entrar al combate'
+                      "
+                      [attr.aria-label]="
+                        char.inCombat
+                          ? 'Salir del combate'
+                          : 'Iniciar iniciativa y entrar al combate'
+                      "
+                      class="flex h-7 items-center justify-center rounded-lg border transition-colors"
+                      [class.border-amber-500/50]="char.inCombat"
+                      [class.bg-amber-500/15]="char.inCombat"
+                      [class.text-amber-300]="char.inCombat"
+                      [class.border-slate-800/90]="!char.inCombat"
+                      [class.bg-slate-950/60]="!char.inCombat"
+                      [class.text-slate-400]="!char.inCombat"
+                      [class.hover:text-emerald-300]="!char.inCombat"
+                    >
+                      <span class="material-symbols-outlined text-[15px]">swords</span>
                     </button>
                   </div>
                 </article>

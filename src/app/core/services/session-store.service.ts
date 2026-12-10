@@ -474,8 +474,11 @@ export class SessionStoreService {
   // ── Token Actions ───────────────────────────────────────────────────
   addToken(token: Omit<VttToken, 'id'>): void {
     const id = `tok-${Date.now().toString(36)}`;
-    this.tokens.update((list) => [...list, { ...token, id }]);
-    this.combatOrder.update((order) => [...order, id]);
+    const inCombat = token.inCombat ?? false;
+    this.tokens.update((list) => [...list, { ...token, id, inCombat }]);
+    if (inCombat) {
+      this.setTokenInCombat(id, true);
+    }
   }
 
   updateToken(tokenId: string, patch: Partial<VttToken>): void {
@@ -664,7 +667,84 @@ export class SessionStoreService {
   }
 
   toggleCombatTracker(): void {
-    this.combatTrackerVisible.update((v) => !v);
+    if (!this.combatTrackerVisible()) {
+      this.startCombatWithInitiative();
+    } else {
+      this.combatTrackerVisible.set(false);
+    }
+  }
+
+  startCombatWithInitiative(): void {
+    const rolledMap = new Map<string, number>();
+    this.tokens.update((list) =>
+      list.map((t) => {
+        const participates = t.inCombat !== false;
+        if (!participates) {
+          return { ...t, inCombat: false, initiativeRoll: undefined };
+        }
+        const roll = this.randomDie(20) + t.initiativeMod;
+        rolledMap.set(t.id, roll);
+        return { ...t, inCombat: true, initiativeRoll: roll };
+      }),
+    );
+
+    const sorted = this.tokens()
+      .filter((t) => t.inCombat)
+      .sort((a, b) => {
+        const diff = (b.initiativeRoll ?? 0) - (a.initiativeRoll ?? 0);
+        return diff !== 0 ? diff : b.initiativeMod - a.initiativeMod;
+      })
+      .map((t) => t.id);
+
+    this.combatOrder.set(sorted);
+    this.activeTurnIndex.set(0);
+    this.combatRound.set(1);
+    this.turnElapsedSeconds.set(0);
+    this.combatTrackerVisible.set(true);
+    this.logActivity(`Combate iniciado con iniciativa automática (${sorted.length} participantes)`);
+  }
+
+  setTokenInCombat(tokenId: string, enter: boolean): void {
+    const target = this.tokens().find((t) => t.id === tokenId);
+    if (!target) return;
+
+    const currentActiveId = this.activeTurnToken()?.id ?? null;
+
+    if (!enter) {
+      this.updateToken(tokenId, { inCombat: false, initiativeRoll: undefined });
+      const nextOrder = this.combatOrder().filter((id) => id !== tokenId);
+      this.combatOrder.set(nextOrder);
+      if (currentActiveId && nextOrder.length > 0) {
+        const idx = nextOrder.indexOf(currentActiveId);
+        this.activeTurnIndex.set(idx >= 0 ? idx : 0);
+      } else {
+        this.activeTurnIndex.set(0);
+      }
+      this.logActivity(`${target.name} salió del combate`);
+      return;
+    }
+
+    const roll = this.randomDie(20) + target.initiativeMod;
+    this.updateToken(tokenId, { inCombat: true, initiativeRoll: roll });
+
+    const byId = new Map(this.tokens().map((t) => [t.id, t]));
+    const nextOrder = [...this.combatOrder().filter((id) => id !== tokenId), tokenId].sort(
+      (idA, idB) => {
+        const a = byId.get(idA);
+        const b = byId.get(idB);
+        const diff = (b?.initiativeRoll ?? 0) - (a?.initiativeRoll ?? 0);
+        return diff !== 0 ? diff : (b?.initiativeMod ?? 0) - (a?.initiativeMod ?? 0);
+      },
+    );
+
+    this.combatOrder.set(nextOrder);
+    if (currentActiveId) {
+      const preservedIdx = nextOrder.indexOf(currentActiveId);
+      if (preservedIdx >= 0) {
+        this.activeTurnIndex.set(preservedIdx);
+      }
+    }
+    this.logActivity(`${target.name} inició iniciativa (${roll})`);
   }
 
   // ── Video & Audio Controls ──────────────────────────────────────────
