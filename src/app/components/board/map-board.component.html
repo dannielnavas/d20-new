@@ -10,9 +10,32 @@
       (pointercancel)="onBoardPointerCancel($event)"
       (contextmenu)="$event.preventDefault()"
     >
+      <!-- Vista 3D (figuras three.js) -->
+      @if (viewMode() === '3d') {
+        <app-board3d
+          class="absolute inset-0"
+          [tokens]="tokens()"
+          [settings]="settings()"
+          [role]="role()"
+          [claimedTokenId]="claimedTokenId()"
+          [zoom]="zoom()"
+          [panX]="panX()"
+          [panY]="panY()"
+          [pings]="activePings()"
+          (viewChange)="onBoard3dViewChange($event)"
+          (tokenMove)="tokenMove.emit($event)"
+          (tokenMoveEnd)="tokenMoveEnd.emit($event)"
+          (mapPing)="onBoard3dMapPing($event)"
+          (openMenu)="onBoard3dOpenMenu($event)"
+          (closeMenu)="closeQuickMenu()"
+          (unavailable)="onBoard3dUnavailable()"
+        ></app-board3d>
+      }
+
       <!-- Transformed Board Wrapper (Zoomed and Panned) -->
       <div
         class="relative z-10 origin-top-left transition-transform duration-75 select-none bg-cover bg-center"
+        [class.hidden]="viewMode() === '3d'"
         [style.transform]="'translate(' + panX() + 'px, ' + panY() + 'px) scale(' + zoom() + ')'"
         [style.width.px]="boardWidth"
         [style.height.px]="boardHeight"
@@ -240,6 +263,19 @@
         title="Restablecer Vista"
       >
         <span class="material-symbols-outlined text-[20px]">restart_alt</span>
+      </button>
+      <div class="h-4 w-[1px] bg-slate-700/50 mx-0.5"></div>
+      <button
+        type="button"
+        (click)="toggleViewMode()"
+        class="w-8 h-8 rounded-lg hover:bg-slate-800 active:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
+        [title]="viewMode() === '2d' ? 'Vista 3D' : 'Vista 2D'"
+        [attr.aria-label]="viewMode() === '2d' ? 'Cambiar a vista 3D' : 'Cambiar a vista 2D'"
+        [attr.aria-pressed]="viewMode() === '3d'"
+      >
+        <span class="material-symbols-outlined text-[20px]">{{
+          viewMode() === '2d' ? 'view_in_ar' : 'grid_view'
+        }}</span>
       </button>
     </div>
 

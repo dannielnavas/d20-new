@@ -67,4 +67,30 @@ describe('MapBoardComponent', () => {
     const boardWrapper = fixture.nativeElement.querySelector('.origin-top-left') as HTMLElement;
     expect(boardWrapper.style.transform).toContain('scale(1.1)');
   });
+
+  it('should toggle between 2d and 3d view', () => {
+    expect(component.viewMode()).toBe('2d');
+
+    component.toggleViewMode();
+    expect(component.viewMode()).toBe('3d');
+
+    component.toggleViewMode();
+    expect(component.viewMode()).toBe('2d');
+  });
+
+  it('should fall back to 2d when the 3d view is unavailable', () => {
+    component.viewMode.set('3d');
+
+    component.onBoard3dUnavailable();
+
+    expect(component.viewMode()).toBe('2d');
+  });
+
+  it('should keep the 2d view when unavailable fires outside 3d', () => {
+    component.viewMode.set('2d');
+
+    component.onBoard3dUnavailable();
+
+    expect(component.viewMode()).toBe('2d');
+  });
 });

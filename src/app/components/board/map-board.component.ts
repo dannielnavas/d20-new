@@ -14,12 +14,14 @@ import {
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
 import { Role, RoomSettings, Token } from '../../types/room';
+import { Board3dComponent } from './board3d.component';
+import { resolveMenuPosition } from './board3d.utils';
 import { PingEffectComponent } from './ping-effect.component';
 
 @Component({
   selector: 'app-map-board',
   standalone: true,
-  imports: [CommonModule, NgStyle, PingEffectComponent],
+  imports: [CommonModule, NgStyle, PingEffectComponent, Board3dComponent],
   templateUrl: './map-board.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -63,6 +65,9 @@ export class MapBoardComponent {
   readonly panY = signal<number>(0);
   readonly isPanning = signal<boolean>(false);
   readonly panStart = signal<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  // '2d' = fichas DOM sobre el fondo; '3d' = figuras three.js sobre el tablero.
+  readonly viewMode = signal<'2d' | '3d'>('2d');
 
   // Quick edit menu signals
   readonly activeMenuTokenId = signal<string | null>(null);
@@ -482,16 +487,16 @@ export class MapBoardComponent {
   }
 
   readonly conditionEmojiMap: Record<string, string> = {
-    'Envenenado': '🤢',
-    'Derribado': '🛌',
-    'Cegado': '🙈',
-    'Ensordecido': '🙉',
-    'Asustado': '😨',
-    'Paralizado': '⚡',
-    'Inconsciente': '💤',
-    'Incapacitado': '✖️',
-    'Invisible': '👻',
-    'Hechizado': '💖',
+    Envenenado: '🤢',
+    Derribado: '🛌',
+    Cegado: '🙈',
+    Ensordecido: '🙉',
+    Asustado: '😨',
+    Paralizado: '⚡',
+    Inconsciente: '💤',
+    Incapacitado: '✖️',
+    Invisible: '👻',
+    Hechizado: '💖',
   };
 
   getConditionEmoji(condition: string): string {
@@ -534,7 +539,9 @@ export class MapBoardComponent {
     const token = this.tokens().find((t) => t.id === tokenId);
     if (!token) return;
 
-    const board = (event.currentTarget as HTMLElement).closest('[data-vtt-board]') as HTMLElement | null;
+    const board = (event.currentTarget as HTMLElement).closest(
+      '[data-vtt-board]',
+    ) as HTMLElement | null;
     if (!board) return;
 
     const tokenElement = (event.currentTarget as HTMLElement).closest('button');
@@ -597,24 +604,9 @@ export class MapBoardComponent {
     const clickX = event.clientX - boardRect.left;
     const clickY = event.clientY - boardRect.top;
 
-    const menuWidth = 288;
-    const menuHeight = 350;
-
-    let posX = clickX + 15;
-    let posY = clickY - 50;
-
-    if (posX + menuWidth > boardRect.width) {
-      posX = clickX - menuWidth - 15;
-    }
-    if (posY + menuHeight > boardRect.height) {
-      posY = boardRect.height - menuHeight - 15;
-    }
-    if (posY < 10) {
-      posY = 10;
-    }
-
+    const position = resolveMenuPosition(clickX, clickY, boardRect.width, boardRect.height);
     this.activeMenuTokenId.set(token.id);
-    this.activeMenuPosition.set({ x: posX, y: posY });
+    this.activeMenuPosition.set(position);
   }
 
   getActiveMenuToken(): Token | null {
@@ -718,6 +710,33 @@ export class MapBoardComponent {
     setTimeout(() => {
       this.pings.set(this.pings().filter((ping) => ping.id !== pingId));
     }, 1000);
+  }
+
+  toggleViewMode(): void {
+    this.viewMode.update((mode) => (mode === '2d' ? '3d' : '2d'));
+  }
+
+  onBoard3dViewChange(view: { zoom: number; panX: number; panY: number }): void {
+    this.zoom.set(view.zoom);
+    this.panX.set(view.panX);
+    this.panY.set(view.panY);
+  }
+
+  onBoard3dMapPing(ping: { x: number; y: number }): void {
+    this.mapPing.emit(ping);
+    this.showPingEffect(ping.x, ping.y);
+  }
+
+  onBoard3dOpenMenu(payload: { tokenId: string; x: number; y: number }): void {
+    this.activeMenuTokenId.set(payload.tokenId);
+    this.activeMenuPosition.set({ x: payload.x, y: payload.y });
+  }
+
+  onBoard3dUnavailable(): void {
+    if (this.viewMode() === '3d') {
+      console.warn('WebGL no disponible: se vuelve a la vista 2D del tablero.');
+      this.viewMode.set('2d');
+    }
   }
 
   onHpDirectChange(hpVal: number, token: Token): void {
