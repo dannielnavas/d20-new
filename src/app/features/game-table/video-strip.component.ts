@@ -54,7 +54,7 @@ import { VideoParticipant } from '../../types/vtt';
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="flex flex-wrap items-center gap-2.5">
           @for (p of store.participants(); track p.id) {
             @let stream = streamFor(p);
             @let isLocal = isLocalParticipant(p);
@@ -63,7 +63,7 @@ import { VideoParticipant } from '../../types/vtt';
             @let speaking = isSpeaking(p);
 
             <div
-              class="relative h-28 overflow-hidden rounded-lg border bg-slate-900 transition-all"
+              class="relative h-32 w-40 shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-all"
               [class.border-emerald-400]="speaking"
               [class.shadow-[0_0_16px_rgba(16,185,129,0.35)]]="speaking"
               [class.border-slate-800/90]="!speaking"
@@ -124,9 +124,9 @@ import { VideoParticipant } from '../../types/vtt';
                 </span>
               }
 
-              <!-- Bottom Gradient Overlay -->
+              <!-- Bottom Semi-Transparent Container -->
               <div
-                class="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/90 via-black/55 to-transparent px-2.5 pt-4 pb-1.5"
+                class="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/10 bg-black/65 px-2 py-1.5 backdrop-blur-sm"
               >
                 <div class="flex min-w-0 items-center gap-1.5 text-[11px]">
                   <span
