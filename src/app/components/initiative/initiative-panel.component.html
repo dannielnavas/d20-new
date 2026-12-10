@@ -3,13 +3,12 @@
      ══════════════════════════════════════════ -->
 <section
   class="h-[96px] flex items-stretch overflow-hidden"
-  style="background: linear-gradient(180deg, #0a0815 0%, #0d0b1e 100%);"
+  style="background: linear-gradient(180deg, #0a0815 0%, #0d0b1e 100%)"
 >
-
   <!-- ── LEFT: Controles DM (o estado para jugadores) ── -->
   <div
     class="shrink-0 flex flex-col items-center justify-center gap-1 w-11 border-r border-purple-900/20"
-    style="background: rgba(0,0,0,0.35);"
+    style="background: rgba(0, 0, 0, 0.35)"
   >
     @if (isDm()) {
       <!-- Tirar iniciativa -->
@@ -50,47 +49,54 @@
   </div>
 
   <!-- ── CENTER: Tira de fichas ── -->
-  <div class="flex-1 overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-purple-900/40 scrollbar-track-transparent">
-
+  <div
+    class="flex-1 overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-purple-900/40 scrollbar-track-transparent"
+  >
     @if (canSeeOrder()) {
       @if (orderedTokens().length === 0) {
-
         <!-- Estado vacío -->
         <div class="h-full flex items-center px-5 gap-3">
-          <span class="material-symbols-outlined text-[24px] text-slate-800">swords</span>
+          <span class="material-symbols-outlined text-[24px] text-slate-600">swords</span>
           <div>
-            <p class="text-xs text-slate-600 font-medium">Sin orden de combate</p>
+            <p class="text-xs font-semibold text-slate-400">Sin orden de combate</p>
             @if (isDm()) {
-              <p class="text-[10px] text-slate-700 italic mt-0.5">Usa el dado para asignarlo.</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">
+                Usa el dado de iniciativa para asignarlo.
+              </p>
             }
           </div>
         </div>
-
       } @else {
-
         <!-- ── TIRA LINEAL ── -->
         <ol class="flex h-full">
-          @for (token of orderedTokens(); track token.id; let i = $index, first = $first, last = $last) {
-
+          @for (
+            token of orderedTokens();
+            track token.id;
+            let i = $index, first = $first, last = $last
+          ) {
             <li
               class="relative shrink-0 w-[68px] flex flex-col overflow-hidden border-r group transition-all duration-300"
-              [ngClass]="i === initiative()?.currentIndex
-                ? 'border-amber-500/40 z-10'
-                : 'border-white/4'"
+              [ngClass]="
+                i === initiative()?.currentIndex ? 'border-amber-500/40 z-10' : 'border-white/4'
+              "
             >
-
               <!-- Indicador de turno activo: barra superior dorada -->
               @if (i === initiative()?.currentIndex) {
                 <div
                   class="absolute top-0 left-0 right-0 h-[3px] z-20 pointer-events-none"
-                  style="background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b); box-shadow: 0 0 10px rgba(251,191,36,0.9);"
+                  style="
+                    background: linear-gradient(90deg, #f59e0b, #fbbf24, #f59e0b);
+                    box-shadow: 0 0 10px rgba(251, 191, 36, 0.9);
+                  "
                 ></div>
               }
 
               <!-- ── IMAGEN (protagonista) ── -->
               <div
                 class="flex-1 relative overflow-hidden transition-all duration-300"
-                [ngClass]="i !== initiative()?.currentIndex ? 'brightness-[0.65] saturate-[0.7]' : ''"
+                [ngClass]="
+                  i !== initiative()?.currentIndex ? 'brightness-[0.65] saturate-[0.7]' : ''
+                "
               >
                 @if (token.imageUrl) {
                   <img
@@ -103,9 +109,11 @@
                   <!-- Fallback: inicial con fondo de escuela de magia -->
                   <div
                     class="w-full h-full flex items-center justify-center text-4xl font-black select-none"
-                    [ngClass]="token.type === 'npc'
-                      ? 'bg-gradient-to-b from-red-950 to-rose-900 text-rose-300'
-                      : 'bg-gradient-to-b from-violet-950 to-purple-900 text-purple-200'"
+                    [ngClass]="
+                      token.type === 'npc'
+                        ? 'bg-gradient-to-b from-red-950 to-rose-900 text-rose-300'
+                        : 'bg-gradient-to-b from-violet-950 to-purple-900 text-purple-200'
+                    "
                   >
                     {{ token.name.slice(0, 1).toUpperCase() }}
                   </div>
@@ -114,22 +122,40 @@
                 <!-- Gradiente inferior para legibilidad del nombre -->
                 <div
                   class="absolute bottom-0 left-0 right-0 pointer-events-none"
-                  style="height: 52px; background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);"
+                  style="
+                    height: 52px;
+                    background: linear-gradient(
+                      to top,
+                      rgba(0, 0, 0, 0.92) 0%,
+                      rgba(0, 0, 0, 0.4) 60%,
+                      transparent 100%
+                    );
+                  "
                 ></div>
 
                 <!-- Gradiente superior leve (para el badge) -->
                 <div
                   class="absolute top-0 left-0 right-0 pointer-events-none"
-                  style="height: 28px; background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, transparent 100%);"
+                  style="
+                    height: 28px;
+                    background: linear-gradient(
+                      to bottom,
+                      rgba(0, 0, 0, 0.55) 0%,
+                      transparent 100%
+                    );
+                  "
                 ></div>
 
                 <!-- Número de posición (top-left) -->
                 <span
                   class="absolute top-1.5 left-1.5 w-[18px] h-[18px] rounded-full text-[8px] font-black flex items-center justify-center leading-none shadow-lg border z-10"
-                  [ngClass]="i === initiative()?.currentIndex
-                    ? 'bg-amber-400 text-black border-amber-300'
-                    : 'bg-black/70 text-slate-300 border-slate-700/50'"
-                >{{ i + 1 }}</span>
+                  [ngClass]="
+                    i === initiative()?.currentIndex
+                      ? 'bg-amber-400 text-black border-amber-300'
+                      : 'bg-black/70 text-slate-300 border-slate-700/50'
+                  "
+                  >{{ i + 1 }}</span
+                >
 
                 <!-- Badge NPC (top-right) -->
                 @if (token.type === 'npc') {
@@ -144,17 +170,17 @@
                 <!-- Nombre sobre el gradiente (siempre visible) -->
                 <span
                   class="absolute bottom-[10px] left-0 right-0 text-center text-[8px] font-bold leading-tight px-0.5 truncate z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,1)]"
-                  [ngClass]="i === initiative()?.currentIndex
-                    ? 'text-amber-300'
-                    : 'text-slate-200'"
+                  [ngClass]="i === initiative()?.currentIndex ? 'text-amber-300' : 'text-slate-200'"
                   [title]="token.name"
-                >{{ token.name }}</span>
+                  >{{ token.name }}</span
+                >
 
                 <!-- HP numérico (hover) -->
                 @if (token.hp !== undefined && token.maxHp !== undefined) {
                   <span
                     class="absolute bottom-[22px] left-0 right-0 text-center text-[8px] font-mono text-emerald-400 leading-none opacity-0 group-hover:opacity-100 transition-opacity z-10 drop-shadow-[0_1px_2px_rgba(0,0,0,1)]"
-                  >{{ token.hp }}/{{ token.maxHp }}</span>
+                    >{{ token.hp }}/{{ token.maxHp }}</span
+                  >
                 }
 
                 <!-- DM: flechas para reordenar (hover sobre los laterales) -->
@@ -178,20 +204,25 @@
                     <span class="material-symbols-outlined text-[13px]">chevron_right</span>
                   </button>
                 }
-
               </div>
               <!-- /Imagen -->
 
               <!-- ── BARRA DE HP + INPUT ── -->
-              <div class="h-[6px] shrink-0 relative group/hp" style="background: rgba(0,0,0,0.6);">
+              <div
+                class="h-[6px] shrink-0 relative group/hp"
+                style="background: rgba(0, 0, 0, 0.6)"
+              >
                 @if (token.hp !== undefined && token.maxHp !== undefined) {
                   <!-- Fill de HP -->
                   <div
                     class="absolute inset-y-0 left-0 transition-all duration-500 rounded-r-full"
                     [ngClass]="{
-                      'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]': getHpPercentage(token) > 50,
-                      'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]': getHpPercentage(token) <= 50 && getHpPercentage(token) > 20,
-                      'bg-rose-500 shadow-[0_0_6px_rgba(239,68,68,0.6)] animate-pulse': getHpPercentage(token) <= 20
+                      'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.6)]':
+                        getHpPercentage(token) > 50,
+                      'bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.6)]':
+                        getHpPercentage(token) <= 50 && getHpPercentage(token) > 20,
+                      'bg-rose-500 shadow-[0_0_6px_rgba(239,68,68,0.6)] animate-pulse':
+                        getHpPercentage(token) <= 20,
                     }"
                     [style.width.%]="getHpPercentage(token)"
                   ></div>
@@ -214,12 +245,10 @@
                   }
                 }
               </div>
-
             </li>
           }
         </ol>
         <!-- /Tira -->
-
       }
     } @else {
       <!-- Iniciativa oculta para jugadores -->
@@ -231,7 +260,6 @@
         </div>
       </div>
     }
-
   </div>
   <!-- /CENTER -->
 
@@ -239,26 +267,35 @@
   @if (canSeeOrder() && orderedTokens().length > 0) {
     <div
       class="shrink-0 flex flex-col items-center justify-center gap-0.5 w-11 border-l border-purple-900/20"
-      style="background: rgba(0,0,0,0.35);"
+      style="background: rgba(0, 0, 0, 0.35)"
     >
-      <span class="text-[7px] font-bold uppercase tracking-widest text-slate-700 leading-none">Ronda</span>
+      <span class="text-[7px] font-bold uppercase tracking-widest text-slate-700 leading-none"
+        >Ronda</span
+      >
       <span
         class="text-xl font-black font-display leading-none tabular-nums"
         [ngClass]="initiative()?.visible ? 'text-amber-400' : 'text-slate-600'"
         aria-live="polite"
         aria-atomic="true"
-        [attr.aria-label]="'Turno ' + ((initiative()?.currentIndex ?? 0) + 1) + ' de ' + (initiative()?.order?.length ?? 0)"
+        [attr.aria-label]="
+          'Turno ' +
+          ((initiative()?.currentIndex ?? 0) + 1) +
+          ' de ' +
+          (initiative()?.order?.length ?? 0)
+        "
       >
         {{ (initiative()?.currentIndex ?? 0) + 1 }}
       </span>
-      <span class="text-[7px] text-slate-700 leading-none">/ {{ initiative()?.order?.length }}</span>
+      <span class="text-[7px] text-slate-700 leading-none"
+        >/ {{ initiative()?.order?.length }}</span
+      >
 
       <!-- Icono visibilidad -->
       <div
         class="mt-1.5 w-5 h-5 rounded-full flex items-center justify-center"
-        [ngClass]="initiative()?.visible
-          ? 'bg-amber-500/15 text-amber-500'
-          : 'bg-slate-900 text-slate-700'"
+        [ngClass]="
+          initiative()?.visible ? 'bg-amber-500/15 text-amber-500' : 'bg-slate-900 text-slate-700'
+        "
         [title]="initiative()?.visible ? 'Visible para todos' : 'Solo el DM'"
       >
         <span class="material-symbols-outlined text-[11px]">
@@ -267,5 +304,4 @@
       </div>
     </div>
   }
-
 </section>

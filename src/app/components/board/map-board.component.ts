@@ -23,6 +23,7 @@ import { PingEffectComponent } from './ping-effect.component';
   standalone: true,
   imports: [CommonModule, NgStyle, PingEffectComponent, Board3dComponent],
   templateUrl: './map-board.component.html',
+  styleUrls: ['./map-board.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapBoardComponent {
@@ -124,10 +125,30 @@ export class MapBoardComponent {
       };
     }
 
+    // Líneas de rejilla PRIMERO (capa superior) para que no queden tapadas
+    // por el fondo, y usando el gridSize real del tablero (misma medida que
+    // el snap de fichas) para que la rejilla visual coincida con el movimiento.
+    const grid = this.settings()?.gridSize ?? 50;
+    const line = 'rgba(148, 163, 184, 0.14)';
     return {
-      backgroundImage:
-        'linear-gradient(45deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95)), repeating-linear-gradient(0deg, rgba(148,163,184,0.08), rgba(148,163,184,0.08) 1px, transparent 1px, transparent 50px), repeating-linear-gradient(90deg, rgba(148,163,184,0.08), rgba(148,163,184,0.08) 1px, transparent 1px, transparent 50px)',
+      backgroundImage: [
+        `repeating-linear-gradient(0deg, ${line}, ${line} 1px, transparent 1px, transparent ${grid}px)`,
+        `repeating-linear-gradient(90deg, ${line}, ${line} 1px, transparent 1px, transparent ${grid}px)`,
+        'linear-gradient(45deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95))',
+      ].join(', '),
     };
+  });
+
+  /** true cuando hay fondo cargado (imagen, vídeo o YouTube). */
+  readonly hasBackground = computed(() => {
+    const type = this.backgroundType();
+    if (type === 'video') {
+      return !!this.videoUrl() || !!this.youtubeEmbedUrl();
+    }
+    if (type === 'youtube') {
+      return !!this.youtubeEmbedUrl();
+    }
+    return !!this.backgroundUrl();
   });
 
   private readonly draggingTokenId = signal<string | null>(null);
@@ -533,6 +554,14 @@ export class MapBoardComponent {
       return 100;
     }
     return Math.max(0, Math.min(100, (token.hp / token.maxHp) * 100));
+  }
+
+  /** Color del texto de HP, coherente con los colores de la barra. */
+  getHpTextClass(token: Token): string {
+    const pct = this.getHpPercentage(token);
+    if (pct > 50) return 'text-emerald-400';
+    if (pct > 20) return 'text-amber-400';
+    return 'text-rose-400';
   }
 
   onRotationPointerDown(event: PointerEvent, tokenId: string): void {
