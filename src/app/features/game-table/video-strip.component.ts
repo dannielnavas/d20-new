@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
 import { PeerService } from '../../services/peer.service';
@@ -93,16 +100,26 @@ import { VideoParticipant } from '../../types/vtt';
                 </span>
               }
 
-              <!-- Top-right "Ocultar cámaras" button on last card -->
+              <!-- Top-right "Ocultar cámaras" & Devices button on last card -->
               @if (isLast) {
-                <button
-                  type="button"
-                  (click)="store.toggleHideCameras()"
-                  class="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-950/85 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur hover:border-slate-600"
-                >
-                  <span class="material-symbols-outlined text-[12px]">visibility_off</span>
-                  Ocultar cámaras
-                </button>
+                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+                  <button
+                    type="button"
+                    (click)="devicesOpen.set(!devicesOpen())"
+                    title="Configurar cámara y micrófono"
+                    class="flex items-center justify-center rounded-md border border-slate-700/80 bg-slate-950/85 p-1 text-slate-200 backdrop-blur hover:border-slate-600"
+                  >
+                    <span class="material-symbols-outlined text-[12px]">tune</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="store.toggleHideCameras()"
+                    class="flex items-center gap-1 rounded-md border border-slate-700/80 bg-slate-950/85 px-2 py-0.5 text-[10px] font-medium text-slate-200 backdrop-blur hover:border-slate-600"
+                  >
+                    <span class="material-symbols-outlined text-[12px]">visibility_off</span>
+                    Ocultar cámaras
+                  </button>
+                </div>
               }
 
               <!-- Bottom Overlay Bar -->
@@ -147,6 +164,45 @@ import { VideoParticipant } from '../../types/vtt';
             </div>
           }
         </div>
+
+        @if (devicesOpen()) {
+          <div
+            class="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/95 px-3 py-2 text-xs text-slate-200"
+          >
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-400">Cámara:</span>
+              <select
+                (change)="onCameraChange($event)"
+                class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200"
+              >
+                @for (cam of peerService.availableCameras(); track cam.deviceId) {
+                  <option
+                    [value]="cam.deviceId"
+                    [selected]="peerService.selectedCameraId() === cam.deviceId"
+                  >
+                    {{ cam.label || 'Cámara ' + ($index + 1) }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5">
+              <span class="text-slate-400">Micrófono:</span>
+              <select
+                (change)="onMicChange($event)"
+                class="rounded border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-slate-200"
+              >
+                @for (mic of peerService.availableMicrophones(); track mic.deviceId) {
+                  <option
+                    [value]="mic.deviceId"
+                    [selected]="peerService.selectedMicrophoneId() === mic.deviceId"
+                  >
+                    {{ mic.label || 'Micrófono ' + ($index + 1) }}
+                  </option>
+                }
+              </select>
+            </label>
+          </div>
+        }
       </section>
     }
   `,
@@ -154,8 +210,9 @@ import { VideoParticipant } from '../../types/vtt';
 })
 export class VideoStripComponent {
   readonly store = inject(SessionStoreService);
-  private readonly peerService = inject(PeerService);
+  readonly peerService = inject(PeerService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly devicesOpen = signal(false);
 
   readonly localParticipantId = computed(() => 'local-user');
 
@@ -203,6 +260,20 @@ export class VideoStripComponent {
       this.store.toggleLocalCam();
     } else {
       this.store.toggleParticipantCamera(p.id);
+    }
+  }
+
+  onCameraChange(event: Event): void {
+    const id = (event.target as HTMLSelectElement).value;
+    if (id) {
+      void this.peerService.setCamera(id);
+    }
+  }
+
+  onMicChange(event: Event): void {
+    const id = (event.target as HTMLSelectElement).value;
+    if (id) {
+      void this.peerService.setMicrophone(id);
     }
   }
 }

@@ -330,6 +330,38 @@ type SettingsTab = 'mapa' | 'grid' | 'crear';
                     Sistema de medición de distancia
                   </label>
                 </div>
+
+                <!-- Campaign Persistence & JSON Backup -->
+                <div class="space-y-2 rounded-lg border border-slate-800 bg-slate-950 p-3">
+                  <div class="text-xs font-medium text-slate-300">Respaldo de campaña</div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="saveLocal()"
+                      class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-emerald-500/50"
+                    >
+                      {{ savedNotice() ? 'Guardado' : 'Guardar en navegador' }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="exportJson()"
+                      class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-500/50"
+                    >
+                      Exportar JSON
+                    </button>
+                    <label
+                      class="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-600"
+                    >
+                      Importar JSON
+                      <input
+                        type="file"
+                        accept="application/json,.json"
+                        (change)="importJson($event)"
+                        class="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
               </div>
             }
 
@@ -515,7 +547,37 @@ export class TableSettingsModalComponent {
   readonly initialTab = signal<SettingsTab>('mapa');
   readonly activeTab = signal<SettingsTab>('mapa');
   readonly uploadError = signal<string | null>(null);
+  readonly savedNotice = signal(false);
   readonly closed = output<void>();
+
+  saveLocal(): void {
+    this.store.saveToStorage();
+    this.savedNotice.set(true);
+    setTimeout(() => this.savedNotice.set(false), 1800);
+  }
+
+  exportJson(): void {
+    const json = this.store.exportCampaignJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sala-${this.store.roomConfig().roomId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  importJson(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        this.store.importCampaignJson(reader.result);
+      }
+    };
+    reader.readAsText(file);
+  }
 
   // Character Creator fields
   readonly charName = signal('');

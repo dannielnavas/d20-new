@@ -9,6 +9,7 @@ import {
   BoardViewMode,
   DiceRollRecord,
   DieType,
+  DrawShapeType,
   DrawStroke,
   GridConfig,
   LayerMode,
@@ -331,6 +332,10 @@ export class SessionStoreService {
   readonly mapFilter = signal<MapFilterMode>('none');
   readonly drawings = signal<DrawStroke[]>([]);
   readonly drawColor = signal<string>('#f59e0b');
+  readonly drawShape = signal<DrawShapeType>('freehand');
+  readonly fogEnabled = signal<boolean>(false);
+  readonly fogMode = signal<'hide' | 'reveal'>('hide');
+  readonly foggedCells = signal<Set<string>>(new Set());
   readonly zoom = signal<number>(100);
   readonly panX = signal<number>(0);
   readonly panY = signal<number>(0);
@@ -600,12 +605,68 @@ export class SessionStoreService {
     if (!points.trim()) return;
     this.drawings.update((list) => [
       ...list,
-      { id: `draw-${Date.now().toString(36)}`, color: this.drawColor(), points },
+      { id: `draw-${Date.now().toString(36)}`, shape: 'freehand', color: this.drawColor(), points },
     ]);
+  }
+
+  addDrawingShape(stroke: Omit<DrawStroke, 'id'>): void {
+    this.drawings.update((list) => [...list, { ...stroke, id: `draw-${Date.now().toString(36)}` }]);
+  }
+
+  undoLastDrawing(): void {
+    this.drawings.update((list) => list.slice(0, -1));
   }
 
   clearDrawings(): void {
     this.drawings.set([]);
+  }
+
+  setFogCell(gridX: number, gridY: number, hidden: boolean): void {
+    const key = `${gridX},${gridY}`;
+    this.foggedCells.update((prev) => {
+      const next = new Set(prev);
+      if (hidden) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+      return next;
+    });
+    this.socket.emit('fog:update', { cells: Array.from(this.foggedCells()) });
+  }
+
+  toggleFogCell(gridX: number, gridY: number): void {
+    const key = `${gridX},${gridY}`;
+    this.setFogCell(gridX, gridY, !this.foggedCells().has(key));
+  }
+
+  coverAllFog(): void {
+    const g = this.gridConfig();
+    const all = new Set<string>();
+    for (let y = 0; y < g.rows; y++) {
+      for (let x = 0; x < g.columns; x++) {
+        all.add(`${x},${y}`);
+      }
+    }
+    this.fogEnabled.set(true);
+    this.foggedCells.set(all);
+    this.socket.emit('fog:update', { cells: Array.from(all) });
+  }
+
+  clearAllFog(): void {
+    this.foggedCells.set(new Set());
+    this.socket.emit('fog:update', { cells: [] });
+  }
+
+  toggleTokenCondition(tokenId: string, condition: string): void {
+    const tok = this.tokens().find((t) => t.id === tokenId);
+    if (!tok) return;
+    const has = tok.conditions.includes(condition);
+    const nextConditions = has
+      ? tok.conditions.filter((c) => c !== condition)
+      : [...tok.conditions, condition];
+    this.updateToken(tokenId, { conditions: nextConditions });
+    this.socket.emit('token:update', { tokenId, patch: { conditions: nextConditions } });
   }
 
   centerOnToken(tokenId: string): void {
@@ -884,6 +945,7 @@ export class SessionStoreService {
   // ── Realtime Backend & P2P Sync ─────────────────────────────────────
   connectRealtime(roomId: string): void {
     this.setRoomId(roomId);
+    this.loadFromStorage(roomId);
     try {
       this.socket.connect();
       this.socketSubs.forEach((s) => s.unsubscribe());
@@ -903,6 +965,33 @@ export class SessionStoreService {
         this.socket.on<{ tokenId: string; x: number; y: number }>('token:move').subscribe((ev) => {
           this.updateToken(ev.tokenId, { gridX: ev.x, gridY: ev.y });
         }),
+        this.socket.on<VttToken>('token:add').subscribe((tok) => {
+          if (!this.tokens().some((t) => t.id === tok.id)) {
+            this.tokens.update((list) => [...list, tok]);
+          }
+        }),
+        this.socket
+          .on<{ tokenId: string; patch: Partial<VttToken> }>('token:update')
+          .subscribe((ev) => {
+            this.updateToken(ev.tokenId, ev.patch);
+          }),
+        this.socket.on<{ tokenId: string }>('token:remove').subscribe((ev) => {
+          this.removeToken(ev.tokenId);
+        }),
+        this.socket.on<{ cells: string[] }>('fog:update').subscribe((ev) => {
+          this.foggedCells.set(new Set(ev.cells ?? []));
+          if ((ev.cells ?? []).length > 0) {
+            this.fogEnabled.set(true);
+          }
+        }),
+        this.socket.on<ScreenReaction>('reaction:trigger').subscribe((react) => {
+          this.activeReaction.set(react);
+        }),
+        this.socket.on<RoomNote>('note:add').subscribe((note) => {
+          if (!this.notes().some((n) => n.id === note.id)) {
+            this.notes.update((list) => [note, ...list]);
+          }
+        }),
       ];
       this.socket.emit('room:join', {
         roomId,
@@ -914,6 +1003,83 @@ export class SessionStoreService {
         .catch(() => undefined);
     } catch {
       // Offline / local mode remains active
+    }
+  }
+
+  saveToStorage(): void {
+    if (typeof localStorage === 'undefined') return;
+    const roomId = this.roomConfig().roomId;
+    try {
+      localStorage.setItem(`d20.vtt.room.${roomId}`, this.exportCampaignJson());
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  loadFromStorage(roomId: string): void {
+    if (typeof localStorage === 'undefined') return;
+    const raw = localStorage.getItem(`d20.vtt.room.${roomId}`);
+    if (raw) {
+      this.importCampaignJson(raw);
+    }
+  }
+
+  exportCampaignJson(): string {
+    return JSON.stringify(
+      {
+        version: 1,
+        roomConfig: this.roomConfig(),
+        mapConfig: this.mapConfig(),
+        gridConfig: this.gridConfig(),
+        measurementEnabled: this.measurementEnabled(),
+        fogEnabled: this.fogEnabled(),
+        foggedCells: Array.from(this.foggedCells()),
+        tokens: this.tokens(),
+        notes: this.notes(),
+        combatRound: this.combatRound(),
+        combatOrder: this.combatOrder(),
+      },
+      null,
+      2,
+    );
+  }
+
+  importCampaignJson(raw: string): boolean {
+    try {
+      const data = JSON.parse(raw) as Record<string, unknown>;
+      if (data['roomConfig'] && typeof data['roomConfig'] === 'object') {
+        this.roomConfig.update((prev) => ({ ...prev, ...(data['roomConfig'] as object) }));
+      }
+      if (data['mapConfig'] && typeof data['mapConfig'] === 'object') {
+        this.mapConfig.update((prev) => ({ ...prev, ...(data['mapConfig'] as object) }));
+      }
+      if (data['gridConfig'] && typeof data['gridConfig'] === 'object') {
+        this.gridConfig.update((prev) => ({ ...prev, ...(data['gridConfig'] as object) }));
+      }
+      if (typeof data['measurementEnabled'] === 'boolean') {
+        this.measurementEnabled.set(data['measurementEnabled']);
+      }
+      if (typeof data['fogEnabled'] === 'boolean') {
+        this.fogEnabled.set(data['fogEnabled']);
+      }
+      if (Array.isArray(data['foggedCells'])) {
+        this.foggedCells.set(new Set(data['foggedCells'].map(String)));
+      }
+      if (Array.isArray(data['tokens'])) {
+        this.tokens.set(data['tokens'] as VttToken[]);
+      }
+      if (Array.isArray(data['notes'])) {
+        this.notes.set(data['notes'] as RoomNote[]);
+      }
+      if (typeof data['combatRound'] === 'number') {
+        this.combatRound.set(data['combatRound']);
+      }
+      if (Array.isArray(data['combatOrder'])) {
+        this.combatOrder.set(data['combatOrder'].map(String));
+      }
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -942,8 +1108,10 @@ export class SessionStoreService {
   triggerReaction(emoji: string, label: string): void {
     const id = `react-${Date.now()}`;
     const by = this.currentUserRole() === 'dm' ? 'DM' : this.currentPlayerName();
-    this.activeReaction.set({ id, emoji, label, by });
+    const payload = { id, emoji, label, by };
+    this.activeReaction.set(payload);
     this.logActivity(`${by} reaccionó: ${emoji} ${label}`);
+    this.socket.emit('reaction:trigger', payload);
     setTimeout(() => {
       if (this.activeReaction()?.id === id) {
         this.activeReaction.set(null);
@@ -959,17 +1127,17 @@ export class SessionStoreService {
 
     const role = this.currentUserRole();
     const author = role === 'dm' ? `DM ${this.currentPlayerName()}` : this.currentPlayerName();
-    this.notes.update((list) => [
-      {
-        id: `note-${Date.now().toString(36)}`,
-        title: cleanTitle,
-        content: cleanContent,
-        author,
-        dmOnly: dmOnly && role === 'dm',
-        updatedAt: Date.now(),
-      },
-      ...list,
-    ]);
+    const note: RoomNote = {
+      id: `note-${Date.now().toString(36)}`,
+      title: cleanTitle,
+      content: cleanContent,
+      author,
+      dmOnly: dmOnly && role === 'dm',
+      updatedAt: Date.now(),
+    };
+    this.notes.update((list) => [note, ...list]);
+    this.socket.emit('note:add', note);
+    this.saveToStorage();
   }
 
   private randomDie(sides: number): number {

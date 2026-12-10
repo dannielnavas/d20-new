@@ -65,9 +65,40 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         </div>
       } @else if (store.activeLayer() === 'dibujo') {
         <div
-          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl backdrop-blur"
+          class="absolute top-3 left-1/2 z-40 flex flex-wrap -translate-x-1/2 items-center gap-2 rounded-full border border-slate-700/90 bg-slate-950/90 px-3 py-1.5 text-xs shadow-xl backdrop-blur"
         >
-          <span class="text-slate-400">Dibujo:</span>
+          <div class="flex items-center gap-1 rounded-full bg-slate-900 p-0.5 text-[10px]">
+            <button
+              type="button"
+              (click)="store.drawShape.set('freehand')"
+              class="rounded-full px-2 py-0.5"
+              [class.bg-slate-700]="store.drawShape() === 'freehand'"
+              [class.text-white]="store.drawShape() === 'freehand'"
+              [class.text-slate-400]="store.drawShape() !== 'freehand'"
+            >
+              Trazo
+            </button>
+            <button
+              type="button"
+              (click)="store.drawShape.set('circle')"
+              class="rounded-full px-2 py-0.5"
+              [class.bg-slate-700]="store.drawShape() === 'circle'"
+              [class.text-white]="store.drawShape() === 'circle'"
+              [class.text-slate-400]="store.drawShape() !== 'circle'"
+            >
+              Esfera AoE
+            </button>
+            <button
+              type="button"
+              (click)="store.drawShape.set('square')"
+              class="rounded-full px-2 py-0.5"
+              [class.bg-slate-700]="store.drawShape() === 'square'"
+              [class.text-white]="store.drawShape() === 'square'"
+              [class.text-slate-400]="store.drawShape() !== 'square'"
+            >
+              Cuadro AoE
+            </button>
+          </div>
           @for (c of drawColors; track c) {
             <button
               type="button"
@@ -82,8 +113,15 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           }
           <button
             type="button"
+            (click)="store.undoLastDrawing()"
+            class="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+          >
+            Deshacer
+          </button>
+          <button
+            type="button"
             (click)="store.clearDrawings()"
-            class="ml-1 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
+            class="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200 hover:bg-slate-700"
           >
             Limpiar
           </button>
@@ -120,9 +158,41 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         </div>
       } @else if (store.activeLayer() === 'dm' && store.currentUserRole() === 'dm') {
         <div
-          class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 shadow-xl backdrop-blur"
+          class="absolute top-3 left-1/2 z-40 flex flex-wrap -translate-x-1/2 items-center gap-1.5 rounded-full border border-amber-500/40 bg-slate-950/90 px-3 py-1 text-[11px] text-amber-300 shadow-xl backdrop-blur"
         >
-          <span>Modo DM: clic para enviar Ping</span>
+          <button
+            type="button"
+            (click)="store.fogEnabled.set(!store.fogEnabled())"
+            class="rounded px-2 py-0.5 text-slate-200 transition-colors"
+            [class.bg-violet-600/40]="store.fogEnabled()"
+            [class.text-violet-200]="store.fogEnabled()"
+            [class.bg-slate-800]="!store.fogEnabled()"
+          >
+            Niebla: {{ store.fogEnabled() ? 'ON' : 'OFF' }}
+          </button>
+          @if (store.fogEnabled()) {
+            <button
+              type="button"
+              (click)="store.fogMode.set(store.fogMode() === 'hide' ? 'reveal' : 'hide')"
+              class="rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700"
+            >
+              {{ store.fogMode() === 'hide' ? 'Pincel: Ocultar' : 'Pincel: Revelar' }}
+            </button>
+            <button
+              type="button"
+              (click)="store.coverAllFog()"
+              class="rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700"
+            >
+              Cubrir todo
+            </button>
+            <button
+              type="button"
+              (click)="store.clearAllFog()"
+              class="rounded bg-slate-800 px-2 py-0.5 text-slate-200 hover:bg-slate-700"
+            >
+              Revelar todo
+            </button>
+          }
           <button
             type="button"
             (click)="store.setMeasurementEnabled(!store.measurementEnabled())"
@@ -210,21 +280,46 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           }
         </div>
 
-        <!-- Tactical Drawings Layer -->
+        <!-- Tactical Drawings & AoE Layer -->
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           class="pointer-events-none absolute inset-0 h-full w-full"
         >
           @for (stroke of store.drawings(); track stroke.id) {
-            <polyline
-              [attr.points]="stroke.points"
-              fill="none"
-              [attr.stroke]="stroke.color"
-              stroke-width="0.45"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
+            @if (stroke.shape === 'circle' && stroke.cx !== undefined && stroke.cy !== undefined) {
+              <circle
+                [attr.cx]="stroke.cx"
+                [attr.cy]="stroke.cy"
+                [attr.r]="stroke.radius ?? 8"
+                [attr.fill]="stroke.color + '26'"
+                [attr.stroke]="stroke.color"
+                stroke-width="0.45"
+                stroke-dasharray="1.2 0.8"
+              />
+            } @else if (
+              stroke.shape === 'square' && stroke.cx !== undefined && stroke.cy !== undefined
+            ) {
+              <rect
+                [attr.x]="stroke.cx - (stroke.radius ?? 8)"
+                [attr.y]="stroke.cy - (stroke.radius ?? 8)"
+                [attr.width]="(stroke.radius ?? 8) * 2"
+                [attr.height]="(stroke.radius ?? 8) * 2"
+                [attr.fill]="stroke.color + '26'"
+                [attr.stroke]="stroke.color"
+                stroke-width="0.45"
+                stroke-dasharray="1.2 0.8"
+              />
+            } @else {
+              <polyline
+                [attr.points]="stroke.points"
+                fill="none"
+                [attr.stroke]="stroke.color"
+                stroke-width="0.45"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            }
           }
           @if (activeStrokePoints()) {
             <polyline
@@ -237,6 +332,28 @@ import { CombatTrackerComponent } from './combat-tracker.component';
             />
           }
         </svg>
+
+        <!-- Fog of War Overlay -->
+        @if (store.fogEnabled()) {
+          <div
+            class="pointer-events-none absolute inset-0 z-35 grid"
+            [style.grid-template-columns]="
+              'repeat(' + store.gridConfig().columns + ', minmax(0, 1fr))'
+            "
+            [style.grid-template-rows]="'repeat(' + store.gridConfig().rows + ', minmax(0, 1fr))'"
+          >
+            @for (cellKey of fogGridKeys(); track cellKey) {
+              @if (store.foggedCells().has(cellKey)) {
+                <div
+                  [class.bg-slate-950/65]="store.currentUserRole() === 'dm'"
+                  [class.bg-slate-950]="store.currentUserRole() !== 'dm'"
+                ></div>
+              } @else {
+                <div></div>
+              }
+            }
+          </div>
+        }
 
         <!-- Target Cell Highlight when Placing or Dragging -->
         @if (hoverCell(); as hc) {
@@ -467,6 +584,17 @@ export class BattlemapCanvasComponent {
     return Array.from({ length: Math.min(500, g.columns * g.rows) }, (_, i) => i);
   });
 
+  readonly fogGridKeys = computed(() => {
+    const g = this.store.gridConfig();
+    const keys: string[] = [];
+    for (let y = 0; y < g.rows; y++) {
+      for (let x = 0; x < g.columns; x++) {
+        keys.push(`${x},${y}`);
+      }
+    }
+    return keys;
+  });
+
   readonly mapCssFilter = computed(() => {
     switch (this.store.mapFilter()) {
       case 'night':
@@ -549,7 +677,19 @@ export class BattlemapCanvasComponent {
     if (layer === 'dibujo') {
       const pt = this.pointerToPercent(event);
       if (pt) {
-        this.activeStrokePoints.set(`${pt.x.toFixed(2)},${pt.y.toFixed(2)}`);
+        const shape = this.store.drawShape();
+        if (shape === 'circle' || shape === 'square') {
+          this.store.addDrawingShape({
+            shape,
+            color: this.store.drawColor(),
+            points: '',
+            cx: pt.x,
+            cy: pt.y,
+            radius: 10,
+          });
+        } else {
+          this.activeStrokePoints.set(`${pt.x.toFixed(2)},${pt.y.toFixed(2)}`);
+        }
       }
       return;
     }
@@ -573,7 +713,11 @@ export class BattlemapCanvasComponent {
     if (layer === 'dm') {
       const cell = this.pointerToGrid(event);
       if (cell) {
-        this.store.triggerPing(cell.x, cell.y);
+        if (this.store.fogEnabled()) {
+          this.store.setFogCell(cell.x, cell.y, this.store.fogMode() === 'hide');
+        } else {
+          this.store.triggerPing(cell.x, cell.y);
+        }
       }
       return;
     }

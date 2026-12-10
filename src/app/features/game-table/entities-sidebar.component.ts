@@ -451,25 +451,86 @@ type EntityFilter = 'all' | 'pc' | 'npc';
             </div>
           </div>
 
+          <!-- Quick Rolls from Sheet -->
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              (click)="rollForToken(tok, tok.initiativeMod)"
+              class="flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+            >
+              <span class="material-symbols-outlined text-[15px]">casino</span>
+              Tirar Iniciativa ({{
+                tok.initiativeMod >= 0 ? '+' + tok.initiativeMod : tok.initiativeMod
+              }})
+            </button>
+            <button
+              type="button"
+              (click)="rollForToken(tok, 0)"
+              class="flex items-center justify-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 py-1.5 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
+            >
+              <span class="material-symbols-outlined text-[15px]">casino</span>
+              Tirar d20
+            </button>
+          </div>
+
+          <!-- Visual Conditions Manager -->
+          <div class="mt-3">
+            <div class="mb-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+              Condiciones activas
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (cond of availableConditions; track cond) {
+                @let active = currentSheetToken(tok).conditions.includes(cond);
+                <button
+                  type="button"
+                  (click)="toggleCondition(tok, cond)"
+                  class="rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                  [class.border-emerald-500]="active"
+                  [class.bg-emerald-500/15]="active"
+                  [class.text-emerald-300]="active"
+                  [class.border-slate-800]="!active"
+                  [class.bg-slate-950]="!active"
+                  [class.text-slate-400]="!active"
+                >
+                  {{ cond }}
+                </button>
+              }
+            </div>
+          </div>
+
           @if (store.currentUserRole() === 'dm') {
             <div
               class="mt-4 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2"
             >
               <span class="text-xs text-slate-300">Ajustar HP rápido</span>
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  (click)="adjustHp(tok, -5)"
+                  class="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-rose-300"
+                >
+                  −5
+                </button>
                 <button
                   type="button"
                   (click)="adjustHp(tok, -1)"
-                  class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-bold text-rose-300"
+                  class="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-rose-300"
                 >
                   −1
                 </button>
                 <button
                   type="button"
                   (click)="adjustHp(tok, 1)"
-                  class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-bold text-emerald-300"
+                  class="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-emerald-300"
                 >
                   +1
+                </button>
+                <button
+                  type="button"
+                  (click)="adjustHp(tok, 5)"
+                  class="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs font-bold text-emerald-300"
+                >
+                  +5
                 </button>
               </div>
             </div>
@@ -516,6 +577,35 @@ export class EntitiesSidebarComponent {
 
   readonly noteTitle = signal('');
   readonly noteContent = signal('');
+  readonly availableConditions = [
+    'Sigilo',
+    'Haste',
+    'Bendición',
+    'Velocidad',
+    'Concentración',
+    'Envenenado',
+    'Derribado',
+    'Inconsciente',
+  ];
+
+  currentSheetToken(fallback: VttToken): VttToken {
+    return this.store.tokens().find((t) => t.id === fallback.id) ?? fallback;
+  }
+
+  toggleCondition(token: VttToken, condition: string): void {
+    this.store.toggleTokenCondition(token.id, condition);
+  }
+
+  rollForToken(token: VttToken, modifier: number): void {
+    this.store.rollDice({
+      dieType: 'd20',
+      quantity: 1,
+      modifier,
+      mode: 'normal',
+      secretDmOnly: false,
+    });
+    this.sheetToken.set(null);
+  }
 
   pingToken(token: VttToken): void {
     this.store.centerOnToken(token.id);

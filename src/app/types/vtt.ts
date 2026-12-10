@@ -14,11 +14,18 @@ export type MapFilterMode = 'none' | 'night' | 'sepia' | 'arcane';
 
 export type BoardViewMode = '2d' | '3d';
 
+export type DrawShapeType = 'freehand' | 'circle' | 'square';
+
 export interface DrawStroke {
   id: string;
   color: string;
+  shape?: DrawShapeType;
   /** SVG polyline points in 0..100 percentage coordinates */
   points: string;
+  /** Center/radius for AoE circle or square in 0..100 percentage coordinates */
+  cx?: number;
+  cy?: number;
+  radius?: number;
 }
 
 export type DieType = 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'd100';

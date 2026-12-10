@@ -91,4 +91,24 @@ describe('SessionStoreService', () => {
       expect((order[i - 1].initiativeRoll ?? 0) >= (order[i].initiativeRoll ?? 0)).toBe(true);
     }
   });
+
+  it('toggles fog of war cells and clears fog', () => {
+    store.setFogCell(2, 3, true);
+    expect(store.foggedCells().has('2,3')).toBe(true);
+
+    store.clearAllFog();
+    expect(store.foggedCells().size).toBe(0);
+  });
+
+  it('toggles conditions on a token and exports/imports campaign JSON', () => {
+    store.toggleTokenCondition('tok-brynn', 'Haste');
+    expect(store.tokens().find((t) => t.id === 'tok-brynn')?.conditions).toContain('Haste');
+
+    const json = store.exportCampaignJson();
+    store.toggleTokenCondition('tok-brynn', 'Haste');
+    expect(store.tokens().find((t) => t.id === 'tok-brynn')?.conditions).not.toContain('Haste');
+
+    expect(store.importCampaignJson(json)).toBe(true);
+    expect(store.tokens().find((t) => t.id === 'tok-brynn')?.conditions).toContain('Haste');
+  });
 });
