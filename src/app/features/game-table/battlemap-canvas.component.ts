@@ -29,7 +29,9 @@ import { CombatTrackerComponent } from './combat-tracker.component';
           class="absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-emerald-500/60 bg-slate-950/95 px-3.5 py-1.5 text-xs text-emerald-300 shadow-xl backdrop-blur"
         >
           <span class="material-symbols-outlined text-[15px]">add_location_alt</span>
-          <span>Haz clic en una casilla para colocar a <strong>{{ pTok.name }}</strong></span>
+          <span
+            >Haz clic en una casilla para colocar a <strong>{{ pTok.name }}</strong></span
+          >
           <button
             type="button"
             (click)="store.cancelPlacingToken()"
@@ -285,6 +287,7 @@ import { CombatTrackerComponent } from './combat-tracker.component';
             >
               <div
                 class="rounded-full p-1 shadow-[0_10px_20px_rgba(0,0,0,0.75)] transition-all"
+                [style.transform]="'rotate(' + (tok.rotation ?? 0) + 'deg)'"
                 [style.box-shadow]="
                   isSelected
                     ? '0 0 0 2px ' + tok.accentColor + ', 0 0 18px ' + tok.accentColor + '99'
@@ -299,6 +302,48 @@ import { CombatTrackerComponent } from './combat-tracker.component';
                   [size]="tokenPixelSize(tok)"
                 />
               </div>
+
+              @if (isSelected) {
+                <div
+                  (pointerdown)="$event.stopPropagation()"
+                  (click)="$event.stopPropagation()"
+                  class="mt-1 flex items-center gap-1 rounded-full border border-slate-700 bg-slate-950/95 px-2 py-0.5 text-[10px] text-slate-200 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    (click)="store.rotateToken(tok.id, -45)"
+                    title="Rotar -45°"
+                    class="px-1 hover:text-amber-300"
+                  >
+                    ↺
+                  </button>
+                  <button
+                    type="button"
+                    (click)="store.rotateToken(tok.id, 45)"
+                    title="Rotar +45°"
+                    class="px-1 hover:text-amber-300"
+                  >
+                    ↻
+                  </button>
+                  @if (store.currentUserRole() === 'dm') {
+                    <span class="text-slate-600">|</span>
+                    <button
+                      type="button"
+                      (click)="store.updateToken(tok.id, { hp: Math.max(0, tok.hp - 1) })"
+                      class="px-1 text-rose-300 hover:text-rose-200"
+                    >
+                      −1
+                    </button>
+                    <button
+                      type="button"
+                      (click)="store.updateToken(tok.id, { hp: Math.min(tok.maxHp, tok.hp + 1) })"
+                      class="px-1 text-emerald-300 hover:text-emerald-200"
+                    >
+                      +1
+                    </button>
+                  }
+                </div>
+              }
 
               <!-- Floating Nameplate + HP -->
               <div
@@ -335,6 +380,16 @@ import { CombatTrackerComponent } from './combat-tracker.component';
         }
       </div>
 
+      <!-- Screen Reaction Overlay -->
+      @if (store.activeReaction(); as react) {
+        <div
+          class="pointer-events-none absolute top-14 left-1/2 z-40 flex -translate-x-1/2 animate-bounce items-center gap-2 rounded-full border border-amber-400/50 bg-slate-950/95 px-4 py-2 text-sm font-semibold text-amber-200 shadow-2xl"
+        >
+          <span class="text-lg">{{ react.emoji }}</span>
+          <span>{{ react.by }}: {{ react.label }}</span>
+        </div>
+      }
+
       <!-- Floating Combat Tracker at Bottom Center -->
       <div class="pointer-events-none absolute inset-x-4 bottom-3 z-40">
         <app-combat-tracker />
@@ -368,7 +423,11 @@ export class BattlemapCanvasComponent {
   });
 
   readonly placeableTokenId = computed(
-    () => this.store.claimedTokenId() ?? this.store.selectedTokenId() ?? this.store.pcTokens()[0]?.id ?? null,
+    () =>
+      this.store.claimedTokenId() ??
+      this.store.selectedTokenId() ??
+      this.store.pcTokens()[0]?.id ??
+      null,
   );
 
   readonly gridCells = computed(() => {

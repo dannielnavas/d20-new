@@ -32,13 +32,14 @@ import { VideoParticipant } from '../../types/vtt';
             @let isLocal = isLocalParticipant(p);
             @let camOff = isLocal ? store.localCamOff() : p.isCameraOff;
             @let micOff = isLocal ? store.localMicMuted() : p.isMuted;
+            @let speaking = isSpeaking(p);
 
             <div
               class="relative h-24 w-52 shrink-0 overflow-hidden rounded-lg border bg-slate-900 transition-colors"
-              [class.border-emerald-500]="p.isSpeaking"
-              [class.ring-1]="p.isSpeaking"
-              [class.ring-emerald-500/40]="p.isSpeaking"
-              [class.border-slate-800]="!p.isSpeaking"
+              [class.border-emerald-500]="speaking"
+              [class.ring-1]="speaking"
+              [class.ring-emerald-500/40]="speaking"
+              [class.border-slate-800]="!speaking"
             >
               <!-- Live Video Feed when stream is available -->
               @if (stream && !camOff) {
@@ -84,7 +85,7 @@ import { VideoParticipant } from '../../types/vtt';
                 >
                   DM
                 </span>
-              } @else if (p.isSpeaking) {
+              } @else if (speaking) {
                 <span
                   class="absolute top-1.5 left-1.5 flex h-5 w-5 items-center justify-center rounded bg-emerald-500/20 text-emerald-400"
                 >
@@ -160,9 +161,14 @@ export class VideoStripComponent {
 
   constructor() {
     void this.store.ensureLocalMedia();
+    void this.peerService.updateAvailableDevices();
     this.destroyRef.onDestroy(() => {
       this.store.stopLocalMedia();
     });
+  }
+
+  isSpeaking(p: VideoParticipant): boolean {
+    return p.isSpeaking || this.peerService.speakingPeers().has(p.id);
   }
 
   isLocalParticipant(p: VideoParticipant): boolean {

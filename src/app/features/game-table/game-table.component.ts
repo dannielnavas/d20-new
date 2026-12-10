@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -39,13 +39,18 @@ import { VideoStripComponent } from './video-strip.component';
 export class GameTableComponent {
   private readonly store = inject(SessionStoreService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const id = params.get('roomId');
       if (id) {
-        this.store.setRoomId(id);
+        this.store.connectRealtime(id);
       }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.store.disconnectRealtime();
     });
   }
 }

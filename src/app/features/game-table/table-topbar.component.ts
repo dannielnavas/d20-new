@@ -104,6 +104,36 @@ interface LayerOption {
           </button>
         </div>
 
+        <!-- Reactions Quick Bar -->
+        <div
+          class="hidden items-center gap-0.5 rounded-lg border border-slate-800 bg-slate-900/80 px-1 py-0.5 xl:flex"
+        >
+          <button
+            type="button"
+            (click)="store.triggerReaction('⚔️', '¡Ataque!')"
+            title="Reacción: Ataque"
+            class="rounded px-1.5 py-0.5 text-xs hover:bg-slate-800"
+          >
+            ⚔️
+          </button>
+          <button
+            type="button"
+            (click)="store.triggerReaction('🛡️', '¡Defensa!')"
+            title="Reacción: Defensa"
+            class="rounded px-1.5 py-0.5 text-xs hover:bg-slate-800"
+          >
+            🛡️
+          </button>
+          <button
+            type="button"
+            (click)="store.triggerReaction('✨', '¡Conjuro!')"
+            title="Reacción: Conjuro"
+            class="rounded px-1.5 py-0.5 text-xs hover:bg-slate-800"
+          >
+            ✨
+          </button>
+        </div>
+
         <button
           type="button"
           (click)="toggleViewMode()"

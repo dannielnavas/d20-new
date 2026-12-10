@@ -2,6 +2,16 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/dm-auth/dm-login.component').then((m) => m.DmLoginComponent),
+  },
+  {
+    path: 'sessions',
+    loadComponent: () =>
+      import('./features/dm-auth/sessions-list.component').then((m) => m.SessionsListComponent),
+  },
+  {
     path: 'dm/setup/:roomId',
     loadComponent: () =>
       import('./features/dm-setup/dm-setup.component').then((m) => m.DmSetupComponent),

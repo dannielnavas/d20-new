@@ -269,6 +269,24 @@ type SidebarTab = 'personajes' | 'jugadores' | 'notas';
                     </div>
                   }
                 }
+
+                <!-- Activity Log -->
+                <div class="border-t border-slate-800 pt-3">
+                  <h3
+                    class="mb-2 text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
+                  >
+                    Registro de actividad
+                  </h3>
+                  <div class="space-y-1.5">
+                    @for (act of store.activityLog(); track act.id) {
+                      <div
+                        class="rounded border border-slate-800/80 bg-slate-950/70 px-2.5 py-1.5 text-[11px] text-slate-300"
+                      >
+                        {{ act.text }}
+                      </div>
+                    }
+                  </div>
+                </div>
               </div>
             }
           }

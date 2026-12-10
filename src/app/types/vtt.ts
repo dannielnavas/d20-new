@@ -89,9 +89,17 @@ export interface VttToken {
   /** Grid coordinates (0-indexed) */
   gridX: number;
   gridY: number;
+  rotation?: number;
   claimedByPlayer?: string;
   availability: CharacterAvailability;
   hiddenFromPlayers?: boolean;
+}
+
+export interface ScreenReaction {
+  id: string;
+  emoji: string;
+  label: string;
+  by: string;
 }
 
 export interface VideoParticipant {

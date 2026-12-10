@@ -1,7 +1,11 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 
+import { PeerService } from '../../services/peer.service';
+import { RoomStateService } from '../../services/room-state.service';
 import { SocketService } from '../../services/socket.service';
 import {
+  ActivityEntry,
   BoardViewMode,
   DiceRollRecord,
   DieType,
@@ -15,6 +19,9 @@ import {
   RollMode,
   RoomConfig,
   RoomNote,
+  RoomState,
+  ScreenReaction,
+  SessionStatePayload,
   UserRole,
   VideoParticipant,
   VttToken,
@@ -268,6 +275,9 @@ const INITIAL_NOTES: RoomNote[] = [
 @Injectable({ providedIn: 'root' })
 export class SessionStoreService {
   private readonly socket = inject(SocketService);
+  private readonly roomStateService = inject(RoomStateService);
+  private readonly peerService = inject(PeerService);
+  private socketSubs: Subscription[] = [];
 
   // ── Room & User Identity ────────────────────────────────────────────
   readonly roomConfig = signal<RoomConfig>({
@@ -354,9 +364,18 @@ export class SessionStoreService {
   readonly combatTrackerVisible = signal<boolean>(true);
   readonly turnElapsedSeconds = signal<number>(34);
 
-  // ── Dice & Notes ────────────────────────────────────────────────────
+  // ── Dice, Notes, Activity & Reactions ───────────────────────────────
   readonly diceHistory = signal<DiceRollRecord[]>(INITIAL_DICE_HISTORY);
   readonly notes = signal<RoomNote[]>(INITIAL_NOTES);
+  readonly activityLog = signal<ActivityEntry[]>([
+    {
+      id: 'act-1',
+      text: 'Combate iniciado en la Plaza de Phandalin (Ronda 2)',
+      ts: Date.now() - 120_000,
+    },
+    { id: 'act-2', text: 'Aelar obtuvo Haste', ts: Date.now() - 60_000 },
+  ]);
+  readonly activeReaction = signal<ScreenReaction | null>(null);
 
   // ── Computed Selectors ──────────────────────────────────────────────
   readonly playerCount = computed(
@@ -770,8 +789,81 @@ export class SessionStoreService {
 
     this.diceHistory.update((history) => [record, ...history].slice(0, 40));
     this.activeRollOverlay.set(record);
+    this.logActivity(
+      `${record.rollerName} lanzó ${record.quantity > 1 ? record.quantity : ''}${record.dieType} → ${record.total}`,
+    );
     this.socket.emit('dice:roll', record);
     return record;
+  }
+
+  // ── Realtime Backend & P2P Sync ─────────────────────────────────────
+  connectRealtime(roomId: string): void {
+    this.setRoomId(roomId);
+    try {
+      this.socket.connect();
+      this.socketSubs.forEach((s) => s.unsubscribe());
+      this.socketSubs = [
+        this.socket.on<RoomState>('room:state').subscribe((state) => {
+          this.roomStateService.setRoomState(state);
+          if (state.sessionMeta?.name) {
+            this.updateRoomConfig({ name: state.sessionMeta.name });
+          }
+          if (state.activityLog?.length) {
+            this.activityLog.set(state.activityLog);
+          }
+        }),
+        this.socket.on<SessionStatePayload>('session:state').subscribe((session) => {
+          this.roomStateService.setSessionState(session);
+        }),
+        this.socket.on<{ tokenId: string; x: number; y: number }>('token:move').subscribe((ev) => {
+          this.updateToken(ev.tokenId, { gridX: ev.x, gridY: ev.y });
+        }),
+      ];
+      this.socket.emit('room:join', {
+        roomId,
+        role: this.currentUserRole(),
+        playerName: this.currentPlayerName(),
+      });
+      void this.peerService
+        .initialize(`${roomId}-${Date.now().toString(36)}`)
+        .catch(() => undefined);
+    } catch {
+      // Offline / local mode remains active
+    }
+  }
+
+  disconnectRealtime(): void {
+    this.socketSubs.forEach((s) => s.unsubscribe());
+    this.socketSubs = [];
+    this.socket.disconnect();
+    this.peerService.disconnect();
+    this.roomStateService.clear();
+  }
+
+  rotateToken(tokenId: string, deltaDeg: number): void {
+    const tok = this.tokens().find((t) => t.id === tokenId);
+    if (!tok) return;
+    const nextRot = ((tok.rotation ?? 0) + deltaDeg + 360) % 360;
+    this.updateToken(tokenId, { rotation: nextRot });
+    this.socket.emit('token:rotate', { tokenId, rotation: nextRot });
+  }
+
+  logActivity(text: string): void {
+    this.activityLog.update((list) =>
+      [{ id: `act-${Date.now().toString(36)}`, text, ts: Date.now() }, ...list].slice(0, 50),
+    );
+  }
+
+  triggerReaction(emoji: string, label: string): void {
+    const id = `react-${Date.now()}`;
+    const by = this.currentUserRole() === 'dm' ? 'DM' : this.currentPlayerName();
+    this.activeReaction.set({ id, emoji, label, by });
+    this.logActivity(`${by} reaccionó: ${emoji} ${label}`);
+    setTimeout(() => {
+      if (this.activeReaction()?.id === id) {
+        this.activeReaction.set(null);
+      }
+    }, 2600);
   }
 
   // ── Notes ───────────────────────────────────────────────────────────

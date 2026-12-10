@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 
 import { SessionStoreService } from '../../core/services/session-store.service';
+import { ImageUploadService } from '../../services/image-upload.service';
 import { YoutubeMapPlayerComponent } from '../../shared/components/youtube-map-player/youtube-map-player.component';
 import { extractYoutubeVideoId } from '../../shared/utils/youtube.util';
 import { GridType, MapSourceType } from '../../types/vtt';
@@ -349,7 +350,9 @@ import { GridType, MapSourceType } from '../../types/vtt';
 })
 export class DmMapConfigComponent {
   readonly store = inject(SessionStoreService);
+  private readonly imageUpload = inject(ImageUploadService);
   readonly uploadError = signal<string | null>(null);
+  readonly uploading = signal(false);
 
   previewCells(): number[] {
     const total = Math.min(400, this.store.gridConfig().columns * this.store.gridConfig().rows);
@@ -372,7 +375,7 @@ export class DmMapConfigComponent {
     });
   }
 
-  onLocalImageSelected(event: Event): void {
+  async onLocalImageSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -383,12 +386,21 @@ export class DmMapConfigComponent {
     }
 
     this.uploadError.set(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        this.store.updateMapConfig({ imageUrl: reader.result, sourceType: 'image' });
-      }
-    };
-    reader.readAsDataURL(file);
+    this.uploading.set(true);
+    try {
+      const uploadedUrl = await this.imageUpload.uploadImage(file, 'maps');
+      this.store.updateMapConfig({ imageUrl: uploadedUrl, sourceType: 'image' });
+    } catch {
+      // Fallback to local FileReader preview when backend upload is unavailable
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          this.store.updateMapConfig({ imageUrl: reader.result, sourceType: 'image' });
+        }
+      };
+      reader.readAsDataURL(file);
+    } finally {
+      this.uploading.set(false);
+    }
   }
 }
